@@ -13,10 +13,11 @@
     "test:integration": "vitest run tests/integration",
     "test:e2e": "playwright test",
     "db:push": "drizzle-kit push --force",
-    "db:seed": "tsx src/db/seed.ts",
+    "db:seed": "tsx scripts/seed.ts",
     "db:setup": "pnpm db:push && pnpm db:seed"
   },
   "dependencies": {
+    "@tiptap/core": "^3.35.2",
     "@tiptap/extension-placeholder": "^3.35.2",
     "@tiptap/extension-underline": "^3.35.2",
     "@tiptap/pm": "^3.35.2",

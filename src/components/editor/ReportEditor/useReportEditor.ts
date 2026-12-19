@@ -1,0 +1,272 @@
+'use client';
+
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type DragEvent,
+} from 'react';
+import Placeholder from '@tiptap/extension-placeholder';
+import { NodeSelection } from '@tiptap/pm/state';
+import StarterKit from '@tiptap/starter-kit';
+import { useEditor, useEditorState } from '@tiptap/react';
+import type { ReportDocument, StudyImage } from '@/lib/types';
+import { DRAG_IMAGE_MIME } from '@/components/workspace/FilmRail';
+import {
+  KeyImageExtension,
+  ReportDocumentNode,
+} from '@/components/editor/KeyImageNode';
+import { normalizeTipTapDocument } from './reportEditor.utils';
+
+export interface UseReportEditorOptions {
+  initialContent: ReportDocument;
+  syncKey: number;
+  images: StudyImage[];
+  readOnly: boolean;
+  onChange: (doc: ReportDocument) => void;
+}
+
+export interface ToolbarActiveState {
+  isBold: boolean;
+  isItalic: boolean;
+  isUnderline: boolean;
+  isHeading2: boolean;
+  isBulletList: boolean;
+  isOrderedList: boolean;
+  canUndo: boolean;
+  canRedo: boolean;
+}
+
+const DEFAULT_TOOLBAR_STATE: ToolbarActiveState = {
+  isBold: false,
+  isItalic: false,
+  isUnderline: false,
+  isHeading2: false,
+  isBulletList: false,
+  isOrderedList: false,
+  canUndo: false,
+  canRedo: false,
+};
+
+export function useReportEditor({
+  initialContent,
+  syncKey,
+  images,
+  readOnly,
+  onChange,
+}: UseReportEditorOptions) {
+  const imagesRef = useRef<StudyImage[]>(images);
+  const onChangeRef = useRef(onChange);
+  const lastAppliedSyncKeyRef = useRef<number>(syncKey);
+  const [isDragOver, setIsDragOver] = useState(false);
+
+  useEffect(() => {
+    imagesRef.current = images;
+  }, [images]);
+
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  }, [onChange]);
+
+  const extensions = useMemo(
+    () => [
+      ReportDocumentNode,
+      StarterKit.configure({
+        document: false,
+        blockquote: false,
+        code: false,
+        codeBlock: false,
+        horizontalRule: false,
+        link: false,
+        strike: false,
+        heading: {
+          levels: [2, 3],
+        },
+        underline: {},
+        dropcursor: {
+          color: '#1d5fd6',
+          width: 2,
+        },
+      }),
+      Placeholder.configure({
+        placeholder: 'Dictate or write clinical findings and impression...',
+      }),
+      KeyImageExtension,
+    ],
+    [],
+  );
+
+  const editorProps = useMemo(
+    () => ({
+      attributes: {
+        class: 'report-editor-content min-h-[420px] focus:outline-none',
+        'aria-label': 'Radiology report editor',
+        role: 'textbox',
+        'aria-multiline': 'true',
+      },
+    }),
+    [],
+  );
+
+  const editor = useEditor({
+    immediatelyRender: false,
+    editable: !readOnly,
+    content: initialContent,
+    editorProps,
+    extensions,
+    onUpdate: ({ editor: current }) => {
+      const normalized = normalizeTipTapDocument(current.getJSON());
+      onChangeRef.current(normalized);
+    },
+  });
+
+  // Subscribe cleanly to toolbar state on selection & stored-mark transactions (TipTap v3)
+  const toolbarState =
+    useEditorState({
+      editor,
+      selector: ({ editor: current }): ToolbarActiveState => {
+        if (!current) return DEFAULT_TOOLBAR_STATE;
+        return {
+          isBold: current.isActive('bold'),
+          isItalic: current.isActive('italic'),
+          isUnderline: current.isActive('underline'),
+          isHeading2: current.isActive('heading', { level: 2 }),
+          isBulletList: current.isActive('bulletList'),
+          isOrderedList: current.isActive('orderedList'),
+          canUndo: current.can().undo(),
+          canRedo: current.can().redo(),
+        };
+      },
+    }) ?? DEFAULT_TOOLBAR_STATE;
+
+  useEffect(() => {
+    if (!editor) return;
+    if (editor.isEditable !== !readOnly) {
+      editor.setEditable(!readOnly, false);
+    }
+  }, [editor, readOnly]);
+
+  useEffect(() => {
+    if (!editor) return;
+    if (lastAppliedSyncKeyRef.current === syncKey) return;
+    lastAppliedSyncKeyRef.current = syncKey;
+    editor.commands.setContent(initialContent, { emitUpdate: false });
+  }, [editor, initialContent, syncKey]);
+
+  const insertKeyImageAtCursor = useCallback(
+    (image: StudyImage) => {
+      if (!editor || !editor.isEditable) return;
+
+      const { state } = editor;
+      const { selection } = state;
+      const { $to } = selection;
+
+      const isNodeSelection = selection instanceof NodeSelection;
+      const isInEmptyParagraph =
+        !isNodeSelection &&
+        $to.depth >= 1 &&
+        $to.parent.type.name === 'paragraph' &&
+        $to.parent.content.size === 0;
+
+      const insertPos = isNodeSelection
+        ? selection.to
+        : isInEmptyParagraph
+          ? $to.before(1)
+          : $to.depth >= 1
+            ? $to.after(1)
+            : state.doc.content.size;
+
+      const needsTrailingParagraph =
+        !isInEmptyParagraph && insertPos >= state.doc.content.size;
+      const nodesToInsert = needsTrailingParagraph
+        ? [
+            {
+              type: 'keyImage',
+              attrs: { imageId: image.id, caption: image.defaultCaption },
+            },
+            { type: 'paragraph' },
+          ]
+        : {
+            type: 'keyImage',
+            attrs: { imageId: image.id, caption: image.defaultCaption },
+          };
+
+      editor.chain().focus().insertContentAt(insertPos, nodesToInsert).run();
+    },
+    [editor],
+  );
+
+  const handleDragOver = useCallback(
+    (event: DragEvent<HTMLDivElement>) => {
+      if (readOnly) return;
+      if (event.dataTransfer.types.includes(DRAG_IMAGE_MIME)) {
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'copy';
+        setIsDragOver(true);
+      }
+    },
+    [readOnly],
+  );
+
+  const handleDragLeave = useCallback((event: DragEvent<HTMLDivElement>) => {
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+      setIsDragOver(false);
+    }
+  }, []);
+
+  const handleDrop = useCallback(
+    (event: DragEvent<HTMLDivElement>) => {
+      setIsDragOver(false);
+      if (readOnly || !editor || !editor.isEditable) return;
+
+      const imageId = event.dataTransfer.getData(DRAG_IMAGE_MIME);
+      if (!imageId) return;
+
+      const matched = imagesRef.current.find((img) => img.id === imageId);
+      if (!matched) return;
+
+      event.preventDefault();
+      event.stopPropagation();
+
+      const coords = editor.view.posAtCoords({
+        left: event.clientX,
+        top: event.clientY,
+      });
+
+      let insertPos = editor.state.doc.content.size;
+      if (coords) {
+        const resolved = editor.state.doc.resolve(coords.pos);
+        insertPos = resolved.depth >= 1 ? resolved.after(1) : resolved.pos;
+      }
+
+      const needsTrailingParagraph = insertPos >= editor.state.doc.content.size;
+      const nodesToInsert = needsTrailingParagraph
+        ? [
+            {
+              type: 'keyImage',
+              attrs: { imageId: matched.id, caption: matched.defaultCaption },
+            },
+            { type: 'paragraph' },
+          ]
+        : {
+            type: 'keyImage',
+            attrs: { imageId: matched.id, caption: matched.defaultCaption },
+          };
+
+      editor.chain().focus().insertContentAt(insertPos, nodesToInsert).run();
+    },
+    [editor, readOnly],
+  );
+
+  return {
+    editor,
+    toolbarState,
+    isDragOver,
+    insertKeyImageAtCursor,
+    handleDragOver,
+    handleDragLeave,
+    handleDrop,
+  };
+}
