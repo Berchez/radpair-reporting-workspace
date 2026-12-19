@@ -7,6 +7,7 @@ This document defines the engineering standards, architecture conventions, and d
 - **Stack:** Next.js 16 (App Router, React 19, TypeScript strict), Tailwind CSS v4, TipTap (ProseMirror), Drizzle ORM + PostgreSQL (`pg` Pool with `@vercel/functions` `attachDatabasePool`), Zod v4, Vitest, Playwright.
 - **Component architecture:** Follow `REACT_COMPONENT_ARCHITECTURE.md` for all React components (`ComponentName.tsx`, `useComponentName.ts`, `componentName.utils.ts`, `index.ts` barrel entry point).
 - **Commands:**
+  - `pnpm dev:local` — one-command local startup (ensures `.env.local`, starts PostgreSQL 16 via Docker Compose, pushes schema + seeds 10 studies, starts Next.js dev server).
   - `docker compose up -d --wait && pnpm db:setup` — start local PostgreSQL 16, push Drizzle schema, and run idempotent seed (10 synthetic studies).
   - `pnpm dev` — start local Next.js development server.
   - `pnpm typecheck && pnpm lint` — run strict TypeScript check and ESLint.
