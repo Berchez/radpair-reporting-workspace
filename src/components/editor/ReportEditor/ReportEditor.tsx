@@ -1,6 +1,6 @@
 'use client';
 
-import { forwardRef, useImperativeHandle, useMemo } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
 import { EditorContent } from '@tiptap/react';
 import {
   Bold,
@@ -20,6 +20,7 @@ import { useReportEditor } from './useReportEditor';
 export interface ReportEditorHandle {
   insertKeyImageAtCursor: (image: StudyImage) => void;
   focusEditor: () => void;
+  locateBlock: (blockIndex: number, focusCaption?: boolean) => void;
 }
 
 export interface ReportEditorProps {
@@ -103,12 +104,64 @@ export const ReportEditor = forwardRef<ReportEditorHandle, ReportEditorProps>(
       [images, onInspectImageById, readOnly],
     );
 
+    const locateTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const locatedElRef = useRef<HTMLElement | null>(null);
+
+    useEffect(() => {
+      return () => {
+        if (locateTimerRef.current !== null) {
+          clearTimeout(locateTimerRef.current);
+        }
+        if (locatedElRef.current) {
+          locatedElRef.current.classList.remove('clinical-locate-highlight');
+          locatedElRef.current.removeAttribute('data-locate-highlighted');
+          locatedElRef.current = null;
+        }
+      };
+    }, []);
+
     useImperativeHandle(
       ref,
       () => ({
         insertKeyImageAtCursor,
         focusEditor: () => {
           editor?.commands.focus();
+        },
+        locateBlock: (blockIndex: number, focusCaption = false) => {
+          if (!editor) return;
+          const root = editor.view.dom;
+          const target = root.children[blockIndex] as HTMLElement | undefined;
+          if (!target) return;
+
+          if (locateTimerRef.current !== null) {
+            clearTimeout(locateTimerRef.current);
+            locateTimerRef.current = null;
+          }
+          if (locatedElRef.current) {
+            locatedElRef.current.classList.remove('clinical-locate-highlight');
+            locatedElRef.current.removeAttribute('data-locate-highlighted');
+          }
+
+          target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          target.classList.add('clinical-locate-highlight');
+          target.setAttribute('data-locate-highlighted', 'true');
+          locatedElRef.current = target;
+
+          if (focusCaption) {
+            const captionInput = target.querySelector<HTMLInputElement>(
+              '[data-key-image-caption]',
+            );
+            captionInput?.focus({ preventScroll: true });
+          }
+
+          locateTimerRef.current = setTimeout(() => {
+            target.classList.remove('clinical-locate-highlight');
+            target.removeAttribute('data-locate-highlighted');
+            if (locatedElRef.current === target) {
+              locatedElRef.current = null;
+            }
+            locateTimerRef.current = null;
+          }, 1800);
         },
       }),
       [editor, insertKeyImageAtCursor],

@@ -8,8 +8,9 @@ import {
   saveStudyReport,
   signStudyReport,
 } from '@/lib/api-client';
-import { checkLaterality } from '@/lib/laterality';
+import { runClinicalChecks } from '@/lib/clinical-checks';
 import type {
+  ClinicalCheckIssue,
   ReportDocument,
   ReportRecord,
   StudyDetail,
@@ -17,6 +18,7 @@ import type {
 } from '@/lib/types';
 import { extractKeyImageIds } from '@/lib/validation';
 import type { ReportEditorHandle } from '@/components/editor/ReportEditor';
+import { partitionClinicalChecks } from '@/components/workspace/LateralityPopover';
 import type { SaveStatus } from '@/components/workspace/WorkspaceHeader';
 import {
   AUTOSAVE_DEBOUNCE_MS,
@@ -58,6 +60,10 @@ export function useReportWorkspace(studyId: string) {
 
   const [narrowRibbonCollapsed, setNarrowRibbonCollapsed] = useState(false);
   const [mobileTab, setMobileTab] = useState<'report' | 'images'>('report');
+  const [confirmedState, setConfirmedState] = useState<{
+    studyId: string;
+    signatures: string[];
+  }>({ studyId, signatures: [] });
 
   // Mutable refs for race-free autosave serialization & cross-tab sync
   const senderIdRef = useRef<string>('');
@@ -585,22 +591,74 @@ export function useReportWorkspace(studyId: string) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [anyModalOpen, handleBackToWorklist]);
 
+  const handleConfirmCheck = useCallback(
+    (signature: string) => {
+      if (statusRef.current === 'signed') return;
+      setConfirmedState((prev) => {
+        const current = prev.studyId === studyId ? prev.signatures : [];
+        if (current.includes(signature)) return prev;
+        return { studyId, signatures: [...current, signature] };
+      });
+    },
+    [studyId],
+  );
+
+  const handleUndoConfirmCheck = useCallback(
+    (signature: string) => {
+      if (statusRef.current === 'signed') return;
+      setConfirmedState((prev) => {
+        if (prev.studyId !== studyId) return prev;
+        return {
+          studyId,
+          signatures: prev.signatures.filter((s) => s !== signature),
+        };
+      });
+    },
+    [studyId],
+  );
+
+  const handleLocateCheck = useCallback((issue: ClinicalCheckIssue) => {
+    setMobileTab('report');
+    const shouldFocusCaption = issue.id.startsWith('blank-caption-');
+    editorRef.current?.locateBlock(issue.blockIndex, shouldFocusCaption);
+  }, []);
+
   const placedImageIds = useMemo(
     () => (localContent ? extractKeyImageIds(localContent) : []),
     [localContent],
   );
 
-  const lateralityIssues = useMemo(() => {
+  const allClinicalChecks = useMemo(() => {
     if (!study || !localContent) return [];
-    return checkLaterality(
+    return runClinicalChecks(
       {
         laterality: study.laterality,
         bodyPart: study.bodyPart,
         description: study.description,
+        modality: study.modality,
+        patientSex: study.patientSex,
+        patientAge: study.patientAge,
       },
       localContent,
     );
   }, [localContent, study]);
+
+  const confirmedSignatureSet = useMemo(
+    () =>
+      new Set(
+        confirmedState.studyId === studyId ? confirmedState.signatures : [],
+      ),
+    [confirmedState, studyId],
+  );
+
+  const {
+    activeVerify: activeVerifyChecks,
+    activeNotes: activeNoteChecks,
+    confirmed: confirmedChecks,
+  } = useMemo(
+    () => partitionClinicalChecks(allClinicalChecks, confirmedSignatureSet),
+    [allClinicalChecks, confirmedSignatureSet],
+  );
 
   return {
     editorRef,
@@ -626,7 +684,9 @@ export function useReportWorkspace(studyId: string) {
     narrowRibbonCollapsed,
     mobileTab,
     placedImageIds,
-    lateralityIssues,
+    activeVerifyChecks,
+    activeNoteChecks,
+    confirmedChecks,
     setLightboxIndex,
     setIsKeyImagePickerOpen,
     setShowLateralityPopover,
@@ -643,6 +703,9 @@ export function useReportWorkspace(studyId: string) {
     handleConfirmSign,
     handleInsertImage,
     handleInspectImageById,
+    handleConfirmCheck,
+    handleUndoConfirmCheck,
+    handleLocateCheck,
     handleRetryLoad,
   };
 }

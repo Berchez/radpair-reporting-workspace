@@ -50,7 +50,9 @@ export function ReportWorkspace({ studyId }: ReportWorkspaceProps) {
     narrowRibbonCollapsed,
     mobileTab,
     placedImageIds,
-    lateralityIssues,
+    activeVerifyChecks,
+    activeNoteChecks,
+    confirmedChecks,
     setLightboxIndex,
     setIsKeyImagePickerOpen,
     setShowLateralityPopover,
@@ -67,6 +69,9 @@ export function ReportWorkspace({ studyId }: ReportWorkspaceProps) {
     handleConfirmSign,
     handleInsertImage,
     handleInspectImageById,
+    handleConfirmCheck,
+    handleUndoConfirmCheck,
+    handleLocateCheck,
     handleRetryLoad,
   } = useReportWorkspace(studyId);
 
@@ -132,7 +137,8 @@ export function ReportWorkspace({ studyId }: ReportWorkspaceProps) {
         reportStatus={report.status}
         saveStatus={saveStatus}
         lastSavedAt={report.updatedAt}
-        lateralityIssues={lateralityIssues}
+        verifyCount={activeVerifyChecks.length}
+        noteCount={activeNoteChecks.length}
         showLateralityPopover={showLateralityPopover}
         isSigning={isSigning}
         canSign={!isSigned && conflictReport === null}
@@ -296,10 +302,16 @@ export function ReportWorkspace({ studyId }: ReportWorkspaceProps) {
             </div>
           ) : null}
 
-          {/* Laterality check details panel */}
+          {/* Deterministic clinical checks advisory panel */}
           <LateralityPopover
             isOpen={showLateralityPopover}
-            issues={lateralityIssues}
+            readOnly={isSigned}
+            activeVerify={activeVerifyChecks}
+            activeNotes={activeNoteChecks}
+            confirmedIssues={confirmedChecks}
+            onLocate={handleLocateCheck}
+            onConfirm={handleConfirmCheck}
+            onUndoConfirm={handleUndoConfirmCheck}
             onClose={() => setShowLateralityPopover(false)}
           />
 
@@ -335,7 +347,8 @@ export function ReportWorkspace({ studyId }: ReportWorkspaceProps) {
       <SignDialog
         isOpen={isSignDialogOpen}
         study={study}
-        lateralityIssues={lateralityIssues}
+        verifyIssues={activeVerifyChecks}
+        noteIssues={activeNoteChecks}
         isSigning={isSigning}
         errorMessage={signError}
         onClose={() => setIsSignDialogOpen(false)}

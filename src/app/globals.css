@@ -145,6 +145,13 @@ body {
   outline-offset: 2px;
 }
 
+.clinical-locate-highlight {
+  border-radius: 0.25rem;
+  background-color: var(--signal-warning-bg);
+  box-shadow: 0 0 0 2px var(--signal-warning-border);
+  transition: background-color 220ms ease, box-shadow 220ms ease;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -5,11 +5,12 @@ import {
   ArrowLeft,
   CheckCircle2,
   FileCheck2,
+  Info,
   Keyboard,
   Loader2,
   ShieldCheck,
 } from 'lucide-react';
-import type { LateralityIssue, ReportStatus, StudyDetail } from '@/lib/types';
+import type { ReportStatus, StudyDetail } from '@/lib/types';
 import {
   getSaveStatusLabel,
   type SaveStatus,
@@ -20,7 +21,8 @@ export interface WorkspaceHeaderProps {
   reportStatus: ReportStatus;
   saveStatus: SaveStatus;
   lastSavedAt: string | null;
-  lateralityIssues: LateralityIssue[];
+  verifyCount: number;
+  noteCount: number;
   showLateralityPopover: boolean;
   isSigning: boolean;
   canSign: boolean;
@@ -112,37 +114,52 @@ function SaveIndicator({
   );
 }
 
-function LateralityButton({
-  issues,
+function ClinicalChecksButton({
+  verifyCount,
+  noteCount,
   isOpen,
   onClick,
 }: {
-  issues: LateralityIssue[];
+  verifyCount: number;
+  noteCount: number;
   isOpen: boolean;
   onClick: () => void;
 }) {
-  const hasIssues = issues.length > 0;
+  const hasVerify = verifyCount > 0;
+  const hasNotes = noteCount > 0;
+  const status = hasVerify ? 'verify' : hasNotes ? 'notes' : 'ok';
+
   return (
     <button
       type="button"
       onClick={onClick}
       aria-expanded={isOpen}
-      data-laterality-status={hasIssues ? 'warning' : 'ok'}
+      data-laterality-status={hasVerify ? 'warning' : 'ok'}
+      data-clinical-checks-status={status}
       className={`inline-flex items-center gap-1.5 rounded border px-2 py-1 text-xs font-medium transition-colors ${
-        hasIssues
+        hasVerify
           ? 'border-[var(--signal-warning-border)] bg-[var(--signal-warning-bg)] text-[var(--signal-warning)] hover:bg-[#fef3c7]'
-          : 'border-[var(--border-subtle)] bg-white text-[var(--ink-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink-primary)]'
+          : hasNotes
+            ? 'border-[var(--border-strong)] bg-[var(--surface-subtle)] text-[var(--ink-primary)] hover:bg-[var(--surface-canvas)]'
+            : 'border-[var(--border-subtle)] bg-white text-[var(--ink-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink-primary)]'
       }`}
     >
-      {hasIssues ? (
+      {hasVerify ? (
         <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+      ) : hasNotes ? (
+        <Info className="h-3.5 w-3.5 text-[var(--ink-secondary)]" aria-hidden="true" />
       ) : (
-        <ShieldCheck className="h-3.5 w-3.5 text-[var(--status-signed)]" aria-hidden="true" />
+        <ShieldCheck
+          className="h-3.5 w-3.5 text-[var(--status-signed)]"
+          aria-hidden="true"
+        />
       )}
-      <span>
-        {hasIssues
-          ? `Laterality: ${issues.length} ${issues.length === 1 ? 'mismatch' : 'mismatches'}`
-          : 'Laterality OK'}
+      <span className="tabular-nums">
+        {hasVerify
+          ? `Verify: ${verifyCount}`
+          : hasNotes
+            ? `Notes: ${noteCount}`
+            : 'Checks OK'}
       </span>
     </button>
   );
@@ -153,7 +170,8 @@ export function WorkspaceHeader({
   reportStatus,
   saveStatus,
   lastSavedAt,
-  lateralityIssues,
+  verifyCount,
+  noteCount,
   showLateralityPopover,
   isSigning,
   canSign,
@@ -214,8 +232,9 @@ export function WorkspaceHeader({
               reportStatus={reportStatus}
               lastSavedAt={lastSavedAt}
             />
-            <LateralityButton
-              issues={lateralityIssues}
+            <ClinicalChecksButton
+              verifyCount={verifyCount}
+              noteCount={noteCount}
               isOpen={showLateralityPopover}
               onClick={onToggleLaterality}
             />
@@ -260,8 +279,9 @@ export function WorkspaceHeader({
           lastSavedAt={lastSavedAt}
         />
         <div className="flex items-center gap-2">
-          <LateralityButton
-            issues={lateralityIssues}
+          <ClinicalChecksButton
+            verifyCount={verifyCount}
+            noteCount={noteCount}
             isOpen={showLateralityPopover}
             onClick={onToggleLaterality}
           />

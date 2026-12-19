@@ -1,13 +1,14 @@
 'use client';
 
-import { AlertTriangle, FileCheck2, Loader2, X } from 'lucide-react';
-import type { LateralityIssue, StudyDetail } from '@/lib/types';
+import { AlertTriangle, FileCheck2, Info, Loader2, X } from 'lucide-react';
+import type { ClinicalCheckIssue, StudyDetail } from '@/lib/types';
 import { useSignDialog } from './useSignDialog';
 
 export interface SignDialogProps {
   isOpen: boolean;
   study: StudyDetail;
-  lateralityIssues: LateralityIssue[];
+  verifyIssues: ClinicalCheckIssue[];
+  noteIssues: ClinicalCheckIssue[];
   isSigning: boolean;
   errorMessage: string | null;
   onClose: () => void;
@@ -17,7 +18,8 @@ export interface SignDialogProps {
 export function SignDialog({
   isOpen,
   study,
-  lateralityIssues,
+  verifyIssues,
+  noteIssues,
   isSigning,
   errorMessage,
   onClose,
@@ -74,21 +76,32 @@ export function SignDialog({
             read-only medical record. Further edits will be refused by the server.
           </p>
 
-          {lateralityIssues.length > 0 ? (
+          {verifyIssues.length > 0 ? (
             <div className="rounded border border-[var(--signal-warning-border)] bg-[var(--signal-warning-bg)] p-3">
               <div className="flex items-center gap-1.5 font-semibold text-[var(--signal-warning)]">
                 <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>
-                  {lateralityIssues.length} laterality{' '}
-                  {lateralityIssues.length === 1 ? 'mismatch' : 'mismatches'}{' '}
-                  detected
+                  {verifyIssues.length} clinical{' '}
+                  {verifyIssues.length === 1 ? 'check' : 'checks'} to confirm
+                  before signing
                 </span>
               </div>
               <ul className="mt-1.5 space-y-1 text-[var(--ink-primary)]">
-                {lateralityIssues.map((issue) => (
+                {verifyIssues.map((issue) => (
                   <li key={issue.id}>{issue.detail}</li>
                 ))}
               </ul>
+            </div>
+          ) : null}
+
+          {noteIssues.length > 0 ? (
+            <div className="flex items-start gap-2 rounded border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2.5 text-[var(--ink-secondary)]">
+              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>
+                {noteIssues.length} review{' '}
+                {noteIssues.length === 1 ? 'note' : 'notes'}:{' '}
+                {noteIssues.map((n) => n.title).join('; ')}.
+              </span>
             </div>
           ) : null}
 
@@ -124,7 +137,7 @@ export function SignDialog({
             <span>
               {isSigning
                 ? 'Signing...'
-                : lateralityIssues.length > 0
+                : verifyIssues.length > 0
                   ? 'Sign anyway'
                   : 'Confirm and sign'}
             </span>
