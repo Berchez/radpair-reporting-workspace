@@ -448,7 +448,7 @@ test.describe('Radiology Reporting Workspace E2E', () => {
       expect(iconRes.status()).toBe(200);
       expect(iconRes.headers()['content-type']).toContain('image/svg+xml');
 
-      // 2. Grounded footer and reading queue header render cleanly
+      // 2. Grounded footer, reading queue progress bar, and live Scout Preview update on ArrowDown
       await expect(worklistPage.locator('footer')).toContainText(
         'PostgreSQL connected',
       );
@@ -458,6 +458,35 @@ test.describe('Radiology Reporting Workspace E2E', () => {
       await expect(
         worklistPage.getByRole('progressbar', { name: 'Signed reports progress' }),
       ).toBeVisible();
+      const scoutPreview = worklistPage.locator('[data-scout-preview]');
+      await expect(scoutPreview).toBeVisible();
+      const firstPreviewId = await scoutPreview.getAttribute('data-scout-preview');
+      await worklistPage.keyboard.press('ArrowDown');
+      await expect(scoutPreview).not.toHaveAttribute(
+        'data-scout-preview',
+        firstPreviewId ?? '',
+      );
+
+      // 2b. Dark Reading-Room default + Light/Dark theme toggle persisted across reload
+      await expect(worklistPage.locator('html')).toHaveAttribute(
+        'data-theme',
+        'dark',
+      );
+      await worklistPage.locator('[data-theme-toggle]').first().click();
+      await expect(worklistPage.locator('html')).toHaveAttribute(
+        'data-theme',
+        'light',
+      );
+      await worklistPage.reload();
+      await expect(worklistPage.locator('html')).toHaveAttribute(
+        'data-theme',
+        'light',
+      );
+      await worklistPage.locator('[data-theme-toggle]').first().click();
+      await expect(worklistPage.locator('html')).toHaveAttribute(
+        'data-theme',
+        'dark',
+      );
 
       // 3. Enabled buttons and tabs enforce cursor: pointer (Tailwind v4 regression guard)
       const worklistCursors = await worklistPage.evaluate(() => {
@@ -519,11 +548,40 @@ test.describe('Radiology Reporting Workspace E2E', () => {
       await expect(notFoundPage).toHaveURL('/');
       await notFoundPage.close();
 
-      // 6. Live cross-tab BroadcastChannel sync + dynamic study document.title + workspace button cursors
+      // 6. Live cross-tab BroadcastChannel sync + dynamic study document.title + clinical letterhead + Lightbox PACS tools + workspace button cursors
       const editorPage = await context.newPage();
       await editorPage.goto(`/studies/${E2E_STUDY_ID}`);
       await expect(editorPage.locator('.ProseMirror')).toBeVisible();
       await expect(editorPage).toHaveTitle(/XR Right Ankle 3 Views.*ACC-2026-0108/);
+      await expect(editorPage.locator('[data-report-letterhead]')).toContainText(
+        'ACC-2026-0108',
+      );
+      await expect(
+        editorPage.locator('[data-document-stamp="unread"]'),
+      ).toBeVisible();
+
+      // Test Lightbox Zoom & Invert grayscale controls
+      await editorPage
+        .locator('[data-film-mode="desktop-rail"]')
+        .getByRole('button', { name: 'View', exact: true })
+        .first()
+        .click();
+      const lightbox = editorPage.getByRole('dialog', {
+        name: /Study image viewer/i,
+      });
+      await expect(lightbox).toBeVisible();
+      await lightbox.locator('[data-lightbox-zoom]').click();
+      await expect(lightbox.locator('[data-lightbox-zoom]')).toHaveAttribute(
+        'data-lightbox-zoom',
+        '1.5',
+      );
+      await lightbox.locator('[data-lightbox-invert]').click();
+      await expect(lightbox.locator('[data-lightbox-invert]')).toHaveAttribute(
+        'data-lightbox-invert',
+        'true',
+      );
+      await editorPage.keyboard.press('Escape');
+      await expect(lightbox).toBeHidden();
 
       const workspaceCursors = await editorPage.evaluate(() => {
         const backBtn = Array.from(document.querySelectorAll('button')).find(
