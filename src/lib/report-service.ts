@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, ne, sql } from 'drizzle-orm';
 import { getDb } from '@/db';
 import { reports, studies, studyImages } from '@/db/schema';
 import type {
@@ -73,41 +73,73 @@ export async function listStudies(params: {
 
   const normalizedQuery = params.q.trim().toLowerCase();
 
-  return rows
-    .filter(({ study }) => {
-      if (!normalizedQuery) return true;
-      const haystack = [
-        study.accessionNumber,
-        study.patientName,
-        study.patientMrn,
-        study.modality,
-        study.bodyPart,
-        study.description,
-        study.clinicalIndication,
-      ]
-        .join(' ')
-        .toLowerCase();
-      return haystack.includes(normalizedQuery);
-    })
-    .map(({ study, report, imageCount }) => ({
-      id: study.id,
-      accessionNumber: study.accessionNumber,
-      patientName: study.patientName,
-      patientMrn: study.patientMrn,
-      patientAge: study.patientAge,
-      patientSex: study.patientSex,
-      modality: study.modality,
-      bodyPart: study.bodyPart,
-      laterality: study.laterality,
-      description: study.description,
-      clinicalIndication: study.clinicalIndication,
-      studyDate: study.studyDate.toISOString(),
-      imageCount: Number(imageCount),
-      reportStatus: report.status,
-      reportVersion: report.version,
-      reportUpdatedAt: report.updatedAt.toISOString(),
-      reportSignedAt: report.signedAt ? report.signedAt.toISOString() : null,
-    }));
+  const matchedRows = rows.filter(({ study }) => {
+    if (!normalizedQuery) return true;
+    const haystack = [
+      study.accessionNumber,
+      study.patientName,
+      study.patientMrn,
+      study.modality,
+      study.bodyPart,
+      study.description,
+      study.clinicalIndication,
+    ]
+      .join(' ')
+      .toLowerCase();
+    return haystack.includes(normalizedQuery);
+  });
+
+  const studyIds = matchedRows.map(({ study }) => study.id);
+  const previewMap = new Map<
+    string,
+    Array<{ id: string; seriesLabel: string; imageUrl: string }>
+  >();
+
+  if (studyIds.length > 0) {
+    const allImages = await db
+      .select({
+        id: studyImages.id,
+        studyId: studyImages.studyId,
+        seriesLabel: studyImages.seriesLabel,
+        imageUrl: studyImages.imageUrl,
+      })
+      .from(studyImages)
+      .where(inArray(studyImages.studyId, studyIds))
+      .orderBy(asc(studyImages.sortOrder));
+
+    for (const img of allImages) {
+      const list = previewMap.get(img.studyId) ?? [];
+      if (list.length < 4) {
+        list.push({
+          id: img.id,
+          seriesLabel: img.seriesLabel,
+          imageUrl: img.imageUrl,
+        });
+        previewMap.set(img.studyId, list);
+      }
+    }
+  }
+
+  return matchedRows.map(({ study, report, imageCount }) => ({
+    id: study.id,
+    accessionNumber: study.accessionNumber,
+    patientName: study.patientName,
+    patientMrn: study.patientMrn,
+    patientAge: study.patientAge,
+    patientSex: study.patientSex,
+    modality: study.modality,
+    bodyPart: study.bodyPart,
+    laterality: study.laterality,
+    description: study.description,
+    clinicalIndication: study.clinicalIndication,
+    studyDate: study.studyDate.toISOString(),
+    imageCount: Number(imageCount),
+    previewImages: previewMap.get(study.id) ?? [],
+    reportStatus: report.status,
+    reportVersion: report.version,
+    reportUpdatedAt: report.updatedAt.toISOString(),
+    reportSignedAt: report.signedAt ? report.signedAt.toISOString() : null,
+  }));
 }
 
 export async function getStudyDetail(

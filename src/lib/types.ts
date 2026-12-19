@@ -95,6 +95,12 @@ export interface ReportRecord {
   updatedAt: string;
 }
 
+export interface StudyPreviewImage {
+  id: string;
+  seriesLabel: string;
+  imageUrl: string;
+}
+
 export interface StudyListItem {
   id: string;
   accessionNumber: string;
@@ -109,6 +115,7 @@ export interface StudyListItem {
   clinicalIndication: string;
   studyDate: string;
   imageCount: number;
+  previewImages: StudyPreviewImage[];
   reportStatus: ReportStatus;
   reportVersion: number;
   reportUpdatedAt: string;

@@ -1,50 +1,146 @@
 @import "tailwindcss";
 
-:root {
-  /* Core clinical workstation palette */
-  --surface-pacs: #12161d;
-  --surface-film: #1d2430;
-  --surface-film-hover: #263040;
-  --border-pacs: #2b3545;
+/*
+ * Dual-theme clinical workstation token system:
+ * - Default ("dark"): Calibrated Reading-Room PACS Studio (obsidian chrome + illuminated white report sheet)
+ * - Optional ("light"): Swiss Clinical Instrument (cool aluminum canvas + surgical teal + ink-black primary controls)
+ */
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
 
-  --surface-canvas: #f2f4f7;
+  /* Calibrated dark PACS film surface (always dark in both themes) */
+  --surface-pacs: #090d14;
+  --surface-film: #111824;
+  --surface-film-hover: #192436;
+  --border-pacs: #223046;
+  --ink-on-pacs: #eef3fa;
+  --ink-on-pacs-muted: #98abc4;
+
+  /* Reading-room workstation chrome & studio canvas */
+  --surface-header: #0f1520;
+  --surface-canvas: #151e2c;
+  --surface-panel: #101723;
+  --surface-subtle: #151f2f;
+  --surface-hover: #1b273b;
+  --border-subtle: #233046;
+  --border-strong: #32435e;
+
+  --ink-primary: #f1f5f9;
+  --ink-secondary: #b6c4d8;
+  --ink-muted: #91a3be;
+
+  /* Illuminated clinical report sheet (always crisp white medical paper) */
   --surface-sheet: #ffffff;
+  --sheet-subtle: #f7f9fb;
+  --sheet-border: #dce2ea;
+  --sheet-border-strong: #c2cbd8;
+  --sheet-ink-primary: #141a24;
+  --sheet-ink-secondary: #475569;
+  --sheet-ink-muted: #576577;
+  --sheet-shadow: 0 20px 50px -24px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.06);
+
+  /* Signature clinical accents: surgical teal primary + diagnostic cyan focus */
+  --accent-primary: #0f766e;
+  --accent-primary-hover: #115e59;
+  --accent-focus: #38bdf8;
+  --accent-surface: #132839;
+  --accent-ink: #5eead4;
+
+  /* Clinical semantic states (calibrated for WCAG AA on dark surfaces) */
+  --status-signed: #34d399;
+  --status-signed-bg: #0c2b26;
+  --status-signed-border: #1b5c50;
+
+  --status-draft: #60a5fa;
+  --status-draft-bg: #132540;
+  --status-draft-border: #254673;
+
+  --status-unread: #cbd5e1;
+  --status-unread-bg: #1c2636;
+
+  --signal-warning: #fbbf24;
+  --signal-warning-bg: #2e1f0d;
+  --signal-warning-border: #784812;
+  --signal-warning-bar: #6e3d0f;
+  --signal-warning-bar-ink: #fef3c7;
+
+  --signal-danger: #fca5a5;
+  --signal-danger-bg: #321519;
+  --signal-danger-border: #7f2931;
+
+  /* Modality pill tokens */
+  --modality-bg: #1c2636;
+  --modality-ink: #e2e8f0;
+  --modality-border: #2c3b52;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  --surface-pacs: #0b0f17;
+  --surface-film: #141b27;
+  --surface-film-hover: #1e2839;
+  --border-pacs: #253347;
+  --ink-on-pacs: #eef3fa;
+  --ink-on-pacs-muted: #9aaac0;
+
+  /* Swiss Clinical Light surfaces */
+  --surface-header: #ffffff;
+  --surface-canvas: #f3f5f8;
+  --surface-panel: #ffffff;
   --surface-subtle: #f7f9fb;
-  --border-subtle: #dce2ea;
-  --border-strong: #c2cbd8;
+  --surface-hover: #eef2f6;
+  --border-subtle: #dbe1ea;
+  --border-strong: #c0cad8;
 
-  --ink-primary: #141a24;
-  --ink-secondary: #556275;
+  --ink-primary: #111827;
+  --ink-secondary: #475569;
   --ink-muted: #576577;
-  --ink-on-pacs: #edf1f7;
-  --ink-on-pacs-muted: #9aa7ba;
 
-  /* Single primary action/focus accent */
-  --accent-primary: #1d5fd6;
-  --accent-primary-hover: #174eb4;
-  --accent-surface: #eef4ff;
+  --surface-sheet: #ffffff;
+  --sheet-subtle: #f7f9fb;
+  --sheet-border: #dbe1ea;
+  --sheet-border-strong: #c0cad8;
+  --sheet-ink-primary: #141a24;
+  --sheet-ink-secondary: #475569;
+  --sheet-ink-muted: #576577;
+  --sheet-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
 
-  /* Clinical semantic states */
+  --accent-primary: #0f766e;
+  --accent-primary-hover: #0d625c;
+  --accent-focus: #0f766e;
+  --accent-surface: #ecfdf8;
+  --accent-ink: #0f766e;
+
   --status-signed: #0f766e;
-  --status-signed-bg: #f0fdfa;
+  --status-signed-bg: #edfcf8;
   --status-signed-border: #99f6e4;
 
-  --status-draft: #1d5fd6;
+  --status-draft: #1d4ed8;
   --status-draft-bg: #eff6ff;
+  --status-draft-border: #bfdbfe;
 
   --status-unread: #475569;
   --status-unread-bg: #f1f5f9;
 
-  --signal-warning: #b45309;
+  --signal-warning: #9a3412;
   --signal-warning-bg: #fffbeb;
-  --signal-warning-border: #fcd34d;
+  --signal-warning-border: #f59e0b;
+  --signal-warning-bar: #fef3c7;
+  --signal-warning-bar-ink: #78350f;
 
   --signal-danger: #b91c1c;
   --signal-danger-bg: #fef2f2;
   --signal-danger-border: #fca5a5;
+
+  --modality-bg: #111827;
+  --modality-ink: #ffffff;
+  --modality-border: #111827;
 }
 
 @theme inline {
+  --font-display: var(--font-plus-jakarta), "Plus Jakarta Sans", system-ui, sans-serif;
   --font-sans: var(--font-ibm-plex-sans), "IBM Plex Sans", system-ui, -apple-system, sans-serif;
   --font-mono: var(--font-ibm-plex-mono), "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 }
@@ -63,10 +159,14 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.font-display {
+  font-family: var(--font-display);
+}
+
 /* Visible, disciplined keyboard focus indicator & Tailwind v4 pointer cursors */
 @layer base {
   :focus-visible {
-    outline: 2px solid var(--accent-primary);
+    outline: 2px solid var(--accent-focus);
     outline-offset: 2px;
   }
 
@@ -78,22 +178,23 @@ body {
   }
 }
 
-/* Clinical TipTap report sheet typography */
+/* Clinical TipTap report sheet typography (always calibrated dark ink on illuminated white sheet) */
 .report-editor-content {
   outline: none;
-  color: var(--ink-primary);
+  color: var(--sheet-ink-primary);
   font-size: 0.96875rem;
-  line-height: 1.68;
+  line-height: 1.7;
   max-width: 72ch;
 }
 
 .report-editor-content h2 {
-  font-size: 1.0625rem;
-  font-weight: 600;
-  color: var(--ink-primary);
-  margin-top: 1.5rem;
+  font-family: var(--font-display);
+  font-size: 1.03125rem;
+  font-weight: 700;
+  color: var(--sheet-ink-primary);
+  margin-top: 1.6rem;
   margin-bottom: 0.5rem;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
 }
 
 .report-editor-content h2:first-child {
@@ -101,9 +202,10 @@ body {
 }
 
 .report-editor-content h3 {
+  font-family: var(--font-display);
   font-size: 0.96875rem;
   font-weight: 600;
-  color: var(--ink-primary);
+  color: var(--sheet-ink-primary);
   margin-top: 1.125rem;
   margin-bottom: 0.375rem;
 }
@@ -135,7 +237,7 @@ body {
 .report-editor-content p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
   float: left;
-  color: var(--ink-muted);
+  color: var(--sheet-ink-muted);
   pointer-events: none;
   height: 0;
 }
@@ -147,8 +249,8 @@ body {
 
 .clinical-locate-highlight {
   border-radius: 0.25rem;
-  background-color: var(--signal-warning-bg);
-  box-shadow: 0 0 0 2px var(--signal-warning-border);
+  background-color: #fef3c7;
+  box-shadow: 0 0 0 2px #f59e0b;
   transition: background-color 220ms ease, box-shadow 220ms ease;
 }
 

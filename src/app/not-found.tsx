@@ -4,16 +4,16 @@ import { ArrowLeft } from 'lucide-react';
 export default function NotFound() {
   return (
     <div className="flex min-h-screen flex-col bg-[var(--surface-canvas)]">
-      <header className="border-b border-[var(--border-pacs)] bg-[var(--surface-pacs)] text-[var(--ink-on-pacs)]">
-        <div className="mx-auto flex h-13 max-w-6xl items-center px-4 sm:px-6">
+      <header className="border-b border-[var(--border-subtle)] bg-[var(--surface-header)] text-[var(--ink-primary)]">
+        <div className="mx-auto flex h-13 max-w-[1380px] items-center px-4 sm:px-6">
           <Link href="/" className="flex items-center gap-3">
             <span
-              className="flex h-6 w-6 items-center justify-center rounded bg-[var(--accent-primary)] text-xs font-semibold text-white"
+              className="flex h-6 w-6 items-center justify-center rounded bg-[var(--accent-primary)] font-display text-xs font-bold text-white"
               aria-hidden="true"
             >
               R
             </span>
-            <span className="text-sm font-semibold tracking-[-0.01em] text-[var(--ink-on-pacs)]">
+            <span className="font-display text-sm font-semibold tracking-[-0.015em] text-[var(--ink-primary)]">
               Radiology reporting
             </span>
           </Link>
@@ -21,7 +21,7 @@ export default function NotFound() {
       </header>
 
       <main className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center px-6 py-12">
-        <div className="w-full rounded-md border border-[var(--border-subtle)] bg-white p-6">
+        <div className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--surface-panel)] p-6">
           <p className="font-mono text-xs font-medium text-[var(--ink-muted)]">
             404
           </p>
