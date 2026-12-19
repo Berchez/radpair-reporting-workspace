@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600" role="img" aria-label="MRI Coronal T2">
+  <defs>
+    <radialGradient id="vignette" cx="50%" cy="50%" r="62%">
+      <stop offset="0%" stop-color="#1c212b" />
+      <stop offset="72%" stop-color="#11151c" />
+      <stop offset="100%" stop-color="#090c11" />
+    </radialGradient>
+    <radialGradient id="findingGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#e5ebf5" stop-opacity="0.72" />
+      <stop offset="55%" stop-color="#b8c4d6" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#b8c4d6" stop-opacity="0" />
+    </radialGradient>
+    <filter id="filmGrain" x="0%" y="0%" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.72" numOctaves="2" stitchTiles="stitch" result="noise" />
+      <feColorMatrix type="saturate" values="0" in="noise" result="grayNoise" />
+      <feComponentTransfer in="grayNoise" result="softNoise">
+        <feFuncA type="linear" slope="0.06" />
+      </feComponentTransfer>
+      <feBlend mode="screen" in="SourceGraphic" in2="softNoise" />
+    </filter>
+  </defs>
+
+  <rect width="600" height="600" fill="url(#vignette)" />
+  <g filter="url(#filmGrain)">
+    
+        <g transform="translate(-6, 0)">
+          <!-- Cranial vault -->
+          <ellipse cx="300" cy="300" rx="186" ry="214" fill="rgb(174, 178, 184)" opacity="0.24" stroke="rgb(174, 178, 184)" stroke-width="10" />
+          <ellipse cx="300" cy="300" rx="166" ry="194" fill="rgb(33, 36, 41)" />
+          <!-- Cerebral hemispheres -->
+          <path d="M 294 126 C 194 128, 148 214, 152 308 C 156 404, 212 474, 294 474 Z" fill="rgb(96, 100, 108)" opacity="0.88" />
+          <path d="M 306 126 C 406 128, 452 214, 448 308 C 444 404, 388 474, 306 474 Z" fill="rgb(96, 100, 108)" opacity="0.88" />
+          <!-- Cortical sulci folds -->
+          
+            <path d="M 164 168 Q 214 154 248 176" fill="none" stroke="rgb(33, 36, 41)" stroke-width="4" opacity="0.55" stroke-linecap="round" />
+            <path d="M 436 168 Q 386 154 352 176" fill="none" stroke="rgb(33, 36, 41)" stroke-width="4" opacity="0.55" stroke-linecap="round" />
+          
+            <path d="M 164 214 Q 214 200 248 222" fill="none" stroke="rgb(33, 36, 41)" stroke-width="4" opacity="0.55" stroke-linecap="round" />
+            <path d="M 436 214 Q 386 200 352 222" fill="none" stroke="rgb(33, 36, 41)" stroke-width="4" opacity="0.55" stroke-linecap="round" />
+          
+            <path d="M 164 264 Q 214 250 248 272" fill="none" stroke="rgb(33, 36, 41)" stroke-width="4" opacity="0.55" stroke-linecap="round" />
+            <path d="M 436 264 Q 386 250 352 272" fill="none" stroke="rgb(33, 36, 41)" stroke-width="4" opacity="0.55" stroke-linecap="round" />
+          
+            <path d="M 164 318 Q 214 304 248 326" fill="none" stroke="rgb(33, 36, 41)" stroke-width="4" opacity="0.55" stroke-linecap="round" />
+            <path d="M 436 318 Q 386 304 352 326" fill="none" stroke="rgb(33, 36, 41)" stroke-width="4" opacity="0.55" stroke-linecap="round" />
+          
+            <path d="M 164 372 Q 214 358 248 380" fill="none" stroke="rgb(33, 36, 41)" stroke-width="4" opacity="0.55" stroke-linecap="round" />
+            <path d="M 436 372 Q 386 358 352 380" fill="none" stroke="rgb(33, 36, 41)" stroke-width="4" opacity="0.55" stroke-linecap="round" />
+          
+            <path d="M 164 418 Q 214 404 248 426" fill="none" stroke="rgb(33, 36, 41)" stroke-width="4" opacity="0.55" stroke-linecap="round" />
+            <path d="M 436 418 Q 386 404 352 426" fill="none" stroke="rgb(33, 36, 41)" stroke-width="4" opacity="0.55" stroke-linecap="round" />
+          
+          <!-- Lateral ventricles (butterfly shape) -->
+          <path d="M 296 238 C 266 218, 250 258, 268 302 C 254 342, 272 374, 296 346 Z" fill="rgb(174, 178, 184)" opacity="0.82" />
+          <path d="M 304 238 C 334 218, 350 258, 332 302 C 346 342, 328 374, 304 346 Z" fill="rgb(174, 178, 184)" opacity="0.82" />
+          <!-- Falx cerebri -->
+          <line x1="300" y1="118" x2="300" y2="480" stroke="rgb(108, 114, 122)" stroke-width="2" opacity="0.5" />
+        </g>
+      
+    
+  </g>
+
+  <!-- Calibrated diagnostic orientation & scale overlay -->
+  <line x1="570" y1="180" x2="582" y2="180" stroke="#6f7c91" stroke-width="1.2" opacity="0.55" /><line x1="576" y1="204" x2="582" y2="204" stroke="#6f7c91" stroke-width="1.2" opacity="0.55" /><line x1="576" y1="228" x2="582" y2="228" stroke="#6f7c91" stroke-width="1.2" opacity="0.55" /><line x1="576" y1="252" x2="582" y2="252" stroke="#6f7c91" stroke-width="1.2" opacity="0.55" /><line x1="576" y1="276" x2="582" y2="276" stroke="#6f7c91" stroke-width="1.2" opacity="0.55" /><line x1="570" y1="300" x2="582" y2="300" stroke="#6f7c91" stroke-width="1.2" opacity="0.55" /><line x1="576" y1="324" x2="582" y2="324" stroke="#6f7c91" stroke-width="1.2" opacity="0.55" /><line x1="576" y1="348" x2="582" y2="348" stroke="#6f7c91" stroke-width="1.2" opacity="0.55" /><line x1="576" y1="372" x2="582" y2="372" stroke="#6f7c91" stroke-width="1.2" opacity="0.55" /><line x1="576" y1="396" x2="582" y2="396" stroke="#6f7c91" stroke-width="1.2" opacity="0.55" /><line x1="570" y1="420" x2="582" y2="420" stroke="#6f7c91" stroke-width="1.2" opacity="0.55" />
+  <text x="18" y="30" fill="#9aa7ba" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13" font-weight="600">MRI</text>
+  <text x="582" y="30" text-anchor="end" fill="#7d8ba0" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11">SL 14/26  TE 95</text>
+
+  <text x="20" y="306" fill="#cbd5e1" font-family="ui-monospace, SFMono-Regular, monospace" font-size="16" font-weight="600">R</text>
+  <text x="580" y="306" text-anchor="end" fill="#cbd5e1" font-family="ui-monospace, SFMono-Regular, monospace" font-size="16" font-weight="600">L</text>
+
+  <text x="18" y="580" fill="#9aa7ba" font-family="ui-monospace, SFMono-Regular, monospace" font-size="12">Coronal T2</text>
+  <text x="582" y="580" text-anchor="end" fill="#5e6b7e" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10">Synthetic mock study</text>
+</svg>

@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600" role="img" aria-label="MRI Sagittal T2 FS">
+  <defs>
+    <radialGradient id="vignette" cx="50%" cy="50%" r="62%">
+      <stop offset="0%" stop-color="#1c212b" />
+      <stop offset="72%" stop-color="#11151c" />
+      <stop offset="100%" stop-color="#090c11" />
+    </radialGradient>
+    <radialGradient id="findingGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#e5ebf5" stop-opacity="0.72" />
+      <stop offset="55%" stop-color="#b8c4d6" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#b8c4d6" stop-opacity="0" />
+    </radialGradient>
+    <filter id="filmGrain" x="0%" y="0%" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.72" numOctaves="2" stitchTiles="stitch" result="noise" />
+      <feColorMatrix type="saturate" values="0" in="noise" result="grayNoise" />
+      <feComponentTransfer in="grayNoise" result="softNoise">
+        <feFuncA type="linear" slope="0.06" />
+      </feComponentTransfer>
+      <feBlend mode="screen" in="SourceGraphic" in2="softNoise" />
+    </filter>
+  </defs>
+
+  <rect width="600" height="600" fill="url(#vignette)" />
+  <g filter="url(#filmGrain)">
+    
+        <g transform="translate(-6, 0)">
+          <!-- Soft tissue envelope -->
+          <path d="M 176 74 C 154 220, 158 380, 184 526 L 424 526 C 446 380, 446 220, 418 74 Z" fill="rgb(78, 82, 90)" opacity="0.32" />
+          <!-- Distal femur -->
+          <path d="M 232 76 L 356 76 C 366 168, 392 222, 384 268 C 374 294, 332 302, 296 296 C 256 300, 218 286, 216 254 C 216 210, 226 162, 232 76 Z" fill="rgb(132, 138, 146)" stroke="rgb(198, 202, 208)" stroke-width="4" opacity="0.72" />
+          <!-- Patella (sagittal / anterior) -->
+          <ellipse cx="188" cy="242" rx="28" ry="52" fill="rgb(198, 202, 208)" opacity="0.62" />
+          <!-- Meniscal wedges -->
+          <polygon points="222,306 276,314 224,326" fill="rgb(24, 27, 32)" stroke="rgb(132, 138, 146)" stroke-width="1.5" />
+          <polygon points="378,306 324,314 376,326" fill="rgb(24, 27, 32)" stroke="rgb(132, 138, 146)" stroke-width="1.5" />
+          <!-- Cruciate ligament fibers -->
+          <path d="M 284 274 L 322 332" stroke="rgb(24, 27, 32)" stroke-width="8" opacity="0.7" stroke-linecap="round" />
+          <!-- Proximal tibia -->
+          <path d="M 218 332 C 258 320, 342 320, 382 332 C 378 378, 358 430, 352 524 L 244 524 C 240 434, 224 380, 218 332 Z" fill="rgb(132, 138, 146)" stroke="rgb(198, 202, 208)" stroke-width="4" opacity="0.7" />
+        </g>
+      
+    <ellipse cx="342" cy="312" rx="28" ry="18" fill="url(#findingGlow)" opacity="0.72" />
+  </g>
+
+  <!-- Calibrated diagnostic orientation & scale overlay -->
+  <line x1="570" y1="180" x2="582" y2="180" stroke="#6f7c91" stroke-width="1.2" opacity="0.55" /><line x1="576" y1="204" x2="582" y2="204" stroke="#6f7c91" stroke-width="1.2" opacity="0.55" /><line x1="576" y1="228" x2="582" y2="228" stroke="#6f7c91" stroke-width="1.2" opacity="0.55" /><line x1="576" y1="252" x2="582" y2="252" stroke="#6f7c91" stroke-width="1.2" opacity="0.55" /><line x1="576" y1="276" x2="582" y2="276" stroke="#6f7c91" stroke-width="1.2" opacity="0.55" /><line x1="570" y1="300" x2="582" y2="300" stroke="#6f7c91" stroke-width="1.2" opacity="0.55" /><line x1="576" y1="324" x2="582" y2="324" stroke="#6f7c91" stroke-width="1.2" opacity="0.55" /><line x1="576" y1="348" x2="582" y2="348" stroke="#6f7c91" stroke-width="1.2" opacity="0.55" /><line x1="576" y1="372" x2="582" y2="372" stroke="#6f7c91" stroke-width="1.2" opacity="0.55" /><line x1="576" y1="396" x2="582" y2="396" stroke="#6f7c91" stroke-width="1.2" opacity="0.55" /><line x1="570" y1="420" x2="582" y2="420" stroke="#6f7c91" stroke-width="1.2" opacity="0.55" />
+  <text x="18" y="30" fill="#9aa7ba" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13" font-weight="600">MRI</text>
+  <text x="582" y="30" text-anchor="end" fill="#7d8ba0" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11">SL 14/28  TE 68</text>
+
+  <text x="20" y="306" fill="#cbd5e1" font-family="ui-monospace, SFMono-Regular, monospace" font-size="16" font-weight="600">A</text>
+  <text x="580" y="306" text-anchor="end" fill="#cbd5e1" font-family="ui-monospace, SFMono-Regular, monospace" font-size="16" font-weight="600">P</text>
+
+  <text x="18" y="580" fill="#9aa7ba" font-family="ui-monospace, SFMono-Regular, monospace" font-size="12">Sagittal T2 FS</text>
+  <text x="582" y="580" text-anchor="end" fill="#5e6b7e" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10">Synthetic mock study</text>
+</svg>

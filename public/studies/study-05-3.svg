@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600" role="img" aria-label="CT Axial Pelvis">
+  <defs>
+    <radialGradient id="vignette" cx="50%" cy="50%" r="62%">
+      <stop offset="0%" stop-color="#1c212b" />
+      <stop offset="72%" stop-color="#11151c" />
+      <stop offset="100%" stop-color="#090c11" />
+    </radialGradient>
+    <radialGradient id="findingGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#e5ebf5" stop-opacity="0.72" />
+      <stop offset="55%" stop-color="#b8c4d6" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#b8c4d6" stop-opacity="0" />
+    </radialGradient>
+    <filter id="filmGrain" x="0%" y="0%" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.72" numOctaves="2" stitchTiles="stitch" result="noise" />
+      <feColorMatrix type="saturate" values="0" in="noise" result="grayNoise" />
+      <feComponentTransfer in="grayNoise" result="softNoise">
+        <feFuncA type="linear" slope="0.06" />
+      </feComponentTransfer>
+      <feBlend mode="screen" in="SourceGraphic" in2="softNoise" />
+    </filter>
+  </defs>
+
+  <rect width="600" height="600" fill="url(#vignette)" />
+  <g filter="url(#filmGrain)">
+    
+        <g transform="translate(6, 0)">
+          <!-- Body cross-section -->
+          <ellipse cx="300" cy="306" rx="224" ry="178" fill="rgb(90, 94, 102)" opacity="0.46" stroke="rgb(116, 122, 130)" stroke-width="4" />
+          <!-- Liver (patient right = viewer left) -->
+          <path d="M 118 296 C 118 206, 198 162, 274 176 C 282 224, 248 278, 222 332 C 166 346, 124 332, 118 296 Z" fill="rgb(116, 122, 130)" opacity="0.68" />
+          <!-- Spleen (viewer right) -->
+          <path d="M 462 246 C 482 288, 464 342, 418 350 C 414 310, 428 266, 462 246 Z" fill="rgb(116, 122, 130)" opacity="0.62" />
+          <!-- Kidneys -->
+          <ellipse cx="222" cy="370" rx="34" ry="24" fill="rgb(182, 186, 192)" opacity="0.54" />
+          <ellipse cx="378" cy="370" rx="34" ry="24" fill="rgb(182, 186, 192)" opacity="0.54" />
+          <!-- Vertebral body & aorta -->
+          <circle cx="300" cy="382" r="32" fill="rgb(182, 186, 192)" opacity="0.82" />
+          <circle cx="312" cy="336" r="14" fill="rgb(182, 186, 192)" opacity="0.74" />
+          <!-- Bowel loops (gas/fluid) -->
+          <ellipse cx="332" cy="244" rx="46" ry="30" fill="rgb(30, 33, 38)" stroke="rgb(116, 122, 130)" stroke-width="2" />
+          <ellipse cx="274" cy="276" rx="34" ry="22" fill="rgb(30, 33, 38)" stroke="rgb(116, 122, 130)" stroke-width="2" />
+        </g>
+      
+    
+  </g>
+
+  <!-- Calibrated diagnostic orientation & scale overlay -->
+  <line x1="570" y1="180" x2="582" y2="180" stroke="#6f7c91" stroke-width="1.2" opacity="0.55" /><line x1="576" y1="204" x2="582" y2="204" stroke="#6f7c91" stroke-width="1.2" opacity="0.55" /><line x1="576" y1="228" x2="582" y2="228" stroke="#6f7c91" stroke-width="1.2" opacity="0.55" /><line x1="576" y1="252" x2="582" y2="252" stroke="#6f7c91" stroke-width="1.2" opacity="0.55" /><line x1="576" y1="276" x2="582" y2="276" stroke="#6f7c91" stroke-width="1.2" opacity="0.55" /><line x1="570" y1="300" x2="582" y2="300" stroke="#6f7c91" stroke-width="1.2" opacity="0.55" /><line x1="576" y1="324" x2="582" y2="324" stroke="#6f7c91" stroke-width="1.2" opacity="0.55" /><line x1="576" y1="348" x2="582" y2="348" stroke="#6f7c91" stroke-width="1.2" opacity="0.55" /><line x1="576" y1="372" x2="582" y2="372" stroke="#6f7c91" stroke-width="1.2" opacity="0.55" /><line x1="576" y1="396" x2="582" y2="396" stroke="#6f7c91" stroke-width="1.2" opacity="0.55" /><line x1="570" y1="420" x2="582" y2="420" stroke="#6f7c91" stroke-width="1.2" opacity="0.55" />
+  <text x="18" y="30" fill="#9aa7ba" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13" font-weight="600">CT</text>
+  <text x="582" y="30" text-anchor="end" fill="#7d8ba0" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11">SL 144/180  W400 L40</text>
+
+  <text x="20" y="306" fill="#cbd5e1" font-family="ui-monospace, SFMono-Regular, monospace" font-size="16" font-weight="600">R</text>
+  <text x="580" y="306" text-anchor="end" fill="#cbd5e1" font-family="ui-monospace, SFMono-Regular, monospace" font-size="16" font-weight="600">L</text>
+
+  <text x="18" y="580" fill="#9aa7ba" font-family="ui-monospace, SFMono-Regular, monospace" font-size="12">Axial Pelvis</text>
+  <text x="582" y="580" text-anchor="end" fill="#5e6b7e" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10">Synthetic mock study</text>
+</svg>

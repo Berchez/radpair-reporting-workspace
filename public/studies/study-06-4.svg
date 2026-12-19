@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600" role="img" aria-label="MRI Axial T2 L5-S1">
+  <defs>
+    <radialGradient id="vignette" cx="50%" cy="50%" r="62%">
+      <stop offset="0%" stop-color="#1c212b" />
+      <stop offset="72%" stop-color="#11151c" />
+      <stop offset="100%" stop-color="#090c11" />
+    </radialGradient>
+    <radialGradient id="findingGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#e5ebf5" stop-opacity="0.72" />
+      <stop offset="55%" stop-color="#b8c4d6" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#b8c4d6" stop-opacity="0" />
+    </radialGradient>
+    <filter id="filmGrain" x="0%" y="0%" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.72" numOctaves="2" stitchTiles="stitch" result="noise" />
+      <feColorMatrix type="saturate" values="0" in="noise" result="grayNoise" />
+      <feComponentTransfer in="grayNoise" result="softNoise">
+        <feFuncA type="linear" slope="0.06" />
+      </feComponentTransfer>
+      <feBlend mode="screen" in="SourceGraphic" in2="softNoise" />
+    </filter>
+  </defs>
+
+  <rect width="600" height="600" fill="url(#vignette)" />
+  <g filter="url(#filmGrain)">
+    
+          <g transform="translate(-6, 0)">
+            <!-- Axial lumbar slice -->
+            <ellipse cx="300" cy="300" rx="196" ry="176" fill="rgb(96, 100, 108)" opacity="0.38" />
+            <!-- Vertebral body / disc -->
+            <ellipse cx="300" cy="248" rx="68" ry="52" fill="rgb(108, 114, 122)" stroke="rgb(174, 178, 184)" stroke-width="4" opacity="0.76" />
+            <!-- Spinal canal (bright CSF on T2) -->
+            <ellipse cx="300" cy="316" rx="28" ry="22" fill="rgb(174, 178, 184)" opacity="0.78" />
+            <!-- Posterior elements / spinous process -->
+            <path d="M 244 294 L 222 332 L 300 412 L 378 332 L 356 294" fill="none" stroke="rgb(108, 114, 122)" stroke-width="14" stroke-linejoin="round" opacity="0.65" />
+            <!-- Paraspinal muscles -->
+            <ellipse cx="212" cy="356" rx="46" ry="38" fill="rgb(33, 36, 41)" opacity="0.55" />
+            <ellipse cx="388" cy="356" rx="46" ry="38" fill="rgb(33, 36, 41)" opacity="0.55" />
+          </g>
+        
+    
+  </g>
+
+  <!-- Calibrated diagnostic orientation & scale overlay -->
+  <line x1="570" y1="180" x2="582" y2="180" stroke="#6f7c91" stroke-width="1.2" opacity="0.55" /><line x1="576" y1="204" x2="582" y2="204" stroke="#6f7c91" stroke-width="1.2" opacity="0.55" /><line x1="576" y1="228" x2="582" y2="228" stroke="#6f7c91" stroke-width="1.2" opacity="0.55" /><line x1="576" y1="252" x2="582" y2="252" stroke="#6f7c91" stroke-width="1.2" opacity="0.55" /><line x1="576" y1="276" x2="582" y2="276" stroke="#6f7c91" stroke-width="1.2" opacity="0.55" /><line x1="570" y1="300" x2="582" y2="300" stroke="#6f7c91" stroke-width="1.2" opacity="0.55" /><line x1="576" y1="324" x2="582" y2="324" stroke="#6f7c91" stroke-width="1.2" opacity="0.55" /><line x1="576" y1="348" x2="582" y2="348" stroke="#6f7c91" stroke-width="1.2" opacity="0.55" /><line x1="576" y1="372" x2="582" y2="372" stroke="#6f7c91" stroke-width="1.2" opacity="0.55" /><line x1="576" y1="396" x2="582" y2="396" stroke="#6f7c91" stroke-width="1.2" opacity="0.55" /><line x1="570" y1="420" x2="582" y2="420" stroke="#6f7c91" stroke-width="1.2" opacity="0.55" />
+  <text x="18" y="30" fill="#9aa7ba" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13" font-weight="600">MRI</text>
+  <text x="582" y="30" text-anchor="end" fill="#7d8ba0" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11">SL 03/06  TE 98</text>
+
+  <text x="20" y="306" fill="#cbd5e1" font-family="ui-monospace, SFMono-Regular, monospace" font-size="16" font-weight="600">R</text>
+  <text x="580" y="306" text-anchor="end" fill="#cbd5e1" font-family="ui-monospace, SFMono-Regular, monospace" font-size="16" font-weight="600">L</text>
+
+  <text x="18" y="580" fill="#9aa7ba" font-family="ui-monospace, SFMono-Regular, monospace" font-size="12">Axial T2 L5-S1</text>
+  <text x="582" y="580" text-anchor="end" fill="#5e6b7e" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10">Synthetic mock study</text>
+</svg>
