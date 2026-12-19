@@ -78,7 +78,7 @@ export function FilmRail({
                     type="button"
                     onClick={() => onInspectImage(index)}
                     aria-label={`View ${getImageAccessibleLabel(image, index, images.length)}`}
-                    className="relative h-14 w-14 shrink-0 overflow-hidden rounded bg-[#0a0d12]"
+                    className="relative h-14 w-14 shrink-0 cursor-zoom-in overflow-hidden rounded bg-[#0a0d12]"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
@@ -148,7 +148,7 @@ export function FilmRail({
                   type="button"
                   onClick={() => onInspectImage(index)}
                   aria-label={`View ${getImageAccessibleLabel(image, index, images.length)}`}
-                  className="relative block aspect-square w-full bg-[#0a0d12]"
+                  className="relative block aspect-square w-full cursor-zoom-in bg-[#0a0d12]"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
@@ -234,7 +234,7 @@ export function FilmRail({
                 type="button"
                 onClick={() => onInspectImage(index)}
                 aria-label={`View ${getImageAccessibleLabel(image, index, images.length)}`}
-                className="group relative block aspect-[4/3] w-full bg-[#090c11]"
+                className="group relative block aspect-[4/3] w-full cursor-zoom-in bg-[#090c11]"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img

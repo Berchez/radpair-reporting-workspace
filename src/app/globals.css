@@ -63,11 +63,18 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Visible, disciplined keyboard focus indicator (layered so Tailwind focus:outline-none works) */
+/* Visible, disciplined keyboard focus indicator & Tailwind v4 pointer cursors */
 @layer base {
   :focus-visible {
     outline: 2px solid var(--accent-primary);
     outline-offset: 2px;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not(:disabled),
+  summary {
+    cursor: pointer;
   }
 }
 
