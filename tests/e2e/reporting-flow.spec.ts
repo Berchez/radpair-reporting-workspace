@@ -606,6 +606,7 @@ test.describe('Radiology Reporting Workspace E2E', () => {
       });
 
       // Edit study-08 in Tab 2 -> Tab 1's worklist flips live from Unread to Draft without reloading
+      await editorPage.locator('.ProseMirror').click();
       await editorPage.keyboard.type('Live BroadcastChannel worklist sync.');
       await expect(
         editorPage.locator('[data-save-status="saved"]').first(),
