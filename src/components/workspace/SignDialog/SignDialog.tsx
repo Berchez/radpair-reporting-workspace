@@ -42,16 +42,16 @@ export function SignDialog({
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className="w-full max-w-md rounded-md border border-[var(--border-subtle)] bg-white p-5 focus:outline-none"
+        className="w-full max-w-md rounded-md border border-[var(--border-subtle)] bg-[var(--surface-panel)] p-5 focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
           <div className="flex items-center gap-2">
             <FileCheck2
-              className="h-4 w-4 text-[var(--accent-primary)]"
+              className="h-4 w-4 text-[var(--accent-ink)]"
               aria-hidden="true"
             />
-            <h2 className="text-sm font-semibold text-[var(--ink-primary)]">
+            <h2 className="font-display text-sm font-semibold text-[var(--ink-primary)]">
               Sign finalized report
             </h2>
           </div>
@@ -60,7 +60,7 @@ export function SignDialog({
             onClick={onClose}
             disabled={isSigning}
             aria-label="Close dialog"
-            className="rounded p-1.5 text-[var(--ink-muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink-primary)] disabled:opacity-40"
+            className="rounded p-1.5 text-[var(--ink-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)] disabled:opacity-40"
           >
             <X className="h-4 w-4" />
           </button>
@@ -121,7 +121,7 @@ export function SignDialog({
             data-autofocus=""
             onClick={onClose}
             disabled={isSigning}
-            className="rounded border border-[var(--border-strong)] bg-white px-3 py-1.5 text-xs font-medium text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] disabled:opacity-50"
+            className="rounded border border-[var(--border-strong)] bg-[var(--surface-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--ink-primary)] hover:bg-[var(--surface-hover)] disabled:opacity-50"
           >
             Cancel
           </button>

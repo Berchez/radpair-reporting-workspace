@@ -58,7 +58,7 @@ export function ConflictBanner(props: ConflictBannerProps) {
               type="button"
               onClick={handleLoadLatest}
               disabled={isResolving}
-              className="rounded bg-[var(--ink-primary)] px-2.5 py-1.5 text-xs font-medium text-white hover:bg-[#232d3d] disabled:opacity-50"
+              className="rounded bg-[var(--accent-primary)] px-2.5 py-1.5 text-xs font-medium text-white hover:bg-[var(--accent-primary-hover)] disabled:opacity-50"
             >
               {isSignedConflict ? 'View signed report' : 'Load latest'}
             </button>
@@ -68,7 +68,7 @@ export function ConflictBanner(props: ConflictBannerProps) {
                 type="button"
                 onClick={handleOverwriteWithDraft}
                 disabled={isResolving}
-                className="rounded border border-[var(--border-strong)] bg-white px-2.5 py-1.5 text-xs font-medium text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] disabled:opacity-50"
+                className="rounded border border-[var(--border-strong)] bg-[var(--surface-panel)] px-2.5 py-1.5 text-xs font-medium text-[var(--ink-primary)] hover:bg-[var(--surface-hover)] disabled:opacity-50"
               >
                 Keep my draft
               </button>
@@ -76,7 +76,7 @@ export function ConflictBanner(props: ConflictBannerProps) {
               <button
                 type="button"
                 onClick={handleCopyUnsavedText}
-                className="inline-flex items-center gap-1 rounded border border-[var(--border-strong)] bg-white px-2.5 py-1.5 text-xs font-medium text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)]"
+                className="inline-flex items-center gap-1 rounded border border-[var(--border-strong)] bg-[var(--surface-panel)] px-2.5 py-1.5 text-xs font-medium text-[var(--ink-primary)] hover:bg-[var(--surface-hover)]"
               >
                 {copiedDraft ? (
                   <Check className="h-3.5 w-3.5 text-[var(--status-signed)]" />
@@ -91,7 +91,7 @@ export function ConflictBanner(props: ConflictBannerProps) {
               type="button"
               onClick={toggleCompare}
               aria-expanded={isComparing}
-              className="rounded border border-[var(--signal-warning-border)] bg-white px-2.5 py-1.5 text-xs font-medium text-[var(--signal-warning)] hover:bg-[#fef9e7]"
+              className="rounded border border-[var(--signal-warning-border)] bg-[var(--surface-panel)] px-2.5 py-1.5 text-xs font-medium text-[var(--signal-warning)] hover:bg-[var(--surface-hover)]"
             >
               {isComparing ? 'Hide comparison' : 'Compare'}
             </button>
@@ -108,7 +108,7 @@ export function ConflictBanner(props: ConflictBannerProps) {
         ) : null}
 
         {isComparing && comparison ? (
-          <div className="rounded border border-[var(--signal-warning-border)] bg-white p-3 text-xs">
+          <div className="rounded border border-[var(--signal-warning-border)] bg-[var(--surface-panel)] p-3 text-xs">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2 text-[11px] text-[var(--ink-secondary)]">
               <span>
                 Your draft: <strong className="tabular-nums">{comparison.localKeyImageCount}</strong> key images
@@ -125,9 +125,9 @@ export function ConflictBanner(props: ConflictBannerProps) {
                   key={idx}
                   className={`rounded px-2 py-0.5 ${
                     line.status === 'local_only'
-                      ? 'bg-[#eff6ff] text-[#1e40af]'
+                      ? 'bg-[var(--status-draft-bg)] text-[var(--status-draft)]'
                       : line.status === 'server_only'
-                        ? 'bg-[#f0fdfa] text-[#115e59]'
+                        ? 'bg-[var(--status-signed-bg)] text-[var(--status-signed)]'
                         : 'text-[var(--ink-muted)]'
                   }`}
                 >

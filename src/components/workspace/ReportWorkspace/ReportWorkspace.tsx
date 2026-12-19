@@ -78,18 +78,18 @@ export function ReportWorkspace({ studyId }: ReportWorkspaceProps) {
   if (isLoading) {
     return (
       <div className="flex min-h-screen flex-col bg-[var(--surface-canvas)]">
-        <div className="h-13 border-b border-[var(--border-subtle)] bg-white px-4 py-3">
-          <div className="h-6 w-64 animate-pulse rounded bg-[var(--surface-canvas)]" />
+        <div className="h-13 border-b border-[var(--border-subtle)] bg-[var(--surface-header)] px-4 py-3">
+          <div className="h-6 w-64 animate-pulse rounded bg-[var(--surface-subtle)]" />
         </div>
         <div className="flex flex-1">
-          <div className="hidden w-[296px] bg-[var(--surface-pacs)] p-4 lg:block">
+          <div className="hidden w-[276px] bg-[var(--surface-pacs)] p-3 lg:block xl:w-[292px]">
             <div className="space-y-3">
               <div className="h-40 animate-pulse rounded bg-[var(--surface-film)]" />
               <div className="h-40 animate-pulse rounded bg-[var(--surface-film)]" />
             </div>
           </div>
           <div className="flex-1 p-8">
-            <div className="mx-auto h-96 max-w-[760px] animate-pulse rounded border border-[var(--border-subtle)] bg-white" />
+            <div className="mx-auto h-96 max-w-[760px] animate-pulse rounded border border-[var(--border-subtle)] bg-[var(--surface-panel)]" />
           </div>
         </div>
       </div>
@@ -99,8 +99,8 @@ export function ReportWorkspace({ studyId }: ReportWorkspaceProps) {
   if (loadError || !study || !report || !localContent) {
     return (
       <main className="mx-auto flex min-h-screen max-w-xl flex-col items-start justify-center px-6">
-        <div className="w-full rounded-md border border-[var(--border-subtle)] bg-white p-6">
-          <p className="text-sm font-semibold text-[var(--ink-primary)]">
+        <div className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--surface-panel)] p-6">
+          <p className="font-display text-sm font-semibold text-[var(--ink-primary)]">
             Unable to open study
           </p>
           <p className="mt-1.5 text-xs text-[var(--ink-secondary)]">
@@ -109,7 +109,7 @@ export function ReportWorkspace({ studyId }: ReportWorkspaceProps) {
           <div className="mt-4 flex items-center gap-2">
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 rounded border border-[var(--border-strong)] bg-white px-3 py-1.5 text-xs font-medium text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)]"
+              className="inline-flex items-center gap-1.5 rounded border border-[var(--border-strong)] bg-[var(--surface-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--ink-primary)] hover:bg-[var(--surface-hover)]"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               Back to worklist
@@ -154,7 +154,7 @@ export function ReportWorkspace({ studyId }: ReportWorkspaceProps) {
       <div
         role="tablist"
         aria-label="Workspace view"
-        className="grid grid-cols-2 border-b border-[var(--border-subtle)] bg-white sm:hidden"
+        className="grid grid-cols-2 border-b border-[var(--border-subtle)] bg-[var(--surface-header)] sm:hidden"
       >
         <button
           type="button"
@@ -164,7 +164,7 @@ export function ReportWorkspace({ studyId }: ReportWorkspaceProps) {
           onClick={() => setMobileTab('report')}
           className={`py-2 text-xs font-medium transition-colors ${
             mobileTab === 'report'
-              ? 'border-b-2 border-[var(--accent-primary)] text-[var(--accent-primary)]'
+              ? 'border-b-2 border-[var(--accent-focus)] text-[var(--ink-primary)]'
               : 'text-[var(--ink-secondary)]'
           }`}
         >
@@ -178,7 +178,7 @@ export function ReportWorkspace({ studyId }: ReportWorkspaceProps) {
           onClick={() => setMobileTab('images')}
           className={`py-2 text-xs font-medium transition-colors ${
             mobileTab === 'images'
-              ? 'border-b-2 border-[var(--accent-primary)] text-[var(--accent-primary)]'
+              ? 'border-b-2 border-[var(--accent-focus)] text-[var(--ink-primary)]'
               : 'text-[var(--ink-secondary)]'
           }`}
         >
@@ -293,7 +293,7 @@ export function ReportWorkspace({ studyId }: ReportWorkspaceProps) {
                 <button
                   type="button"
                   onClick={handleRetrySave}
-                  className="inline-flex items-center gap-1 rounded border border-[var(--signal-danger-border)] bg-white px-2.5 py-1 text-xs font-medium text-[var(--signal-danger)] hover:bg-[#fee2e2]"
+                  className="inline-flex items-center gap-1 rounded border border-[var(--signal-danger-border)] bg-[var(--surface-panel)] px-2.5 py-1 text-xs font-medium text-[var(--signal-danger)] hover:bg-[var(--surface-hover)]"
                 >
                   <RefreshCw className="h-3 w-3" aria-hidden="true" />
                   Retry save
@@ -317,6 +317,9 @@ export function ReportWorkspace({ studyId }: ReportWorkspaceProps) {
 
           <ReportEditor
             ref={editorRef}
+            study={study}
+            reportStatus={report.status}
+            signedAt={report.signedAt}
             initialContent={localContent}
             syncKey={editorSyncKey}
             images={images}

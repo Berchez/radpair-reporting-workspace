@@ -37,11 +37,11 @@ export function ShortcutsModal({ isOpen, onClose }: ShortcutsModalProps) {
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className="w-full max-w-md rounded-md border border-[var(--border-subtle)] bg-white p-5 focus:outline-none"
+        className="w-full max-w-md rounded-md border border-[var(--border-subtle)] bg-[var(--surface-panel)] p-5 focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
-          <h2 className="text-sm font-semibold text-[var(--ink-primary)]">
+          <h2 className="font-display text-sm font-semibold text-[var(--ink-primary)]">
             Reporting shortcuts
           </h2>
           <button
@@ -49,7 +49,7 @@ export function ShortcutsModal({ isOpen, onClose }: ShortcutsModalProps) {
             data-autofocus=""
             onClick={onClose}
             aria-label="Close shortcuts"
-            className="rounded p-1 text-[var(--ink-muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink-primary)]"
+            className="rounded p-1.5 text-[var(--ink-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)]"
           >
             <X className="h-4 w-4" />
           </button>

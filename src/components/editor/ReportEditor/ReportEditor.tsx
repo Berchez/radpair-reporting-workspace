@@ -13,8 +13,14 @@ import {
   Underline,
   Undo2,
 } from 'lucide-react';
-import type { ReportDocument, StudyImage } from '@/lib/types';
+import type {
+  ReportDocument,
+  ReportStatus,
+  StudyDetail,
+  StudyImage,
+} from '@/lib/types';
 import { KeyImageContext } from '@/components/editor/KeyImageNode';
+import { formatSignedDateTime } from '@/components/workspace/WorkspaceHeader';
 import { LOCATE_HIGHLIGHT_KEY, useReportEditor } from './useReportEditor';
 
 export interface ReportEditorHandle {
@@ -24,6 +30,9 @@ export interface ReportEditorHandle {
 }
 
 export interface ReportEditorProps {
+  study: StudyDetail;
+  reportStatus: ReportStatus;
+  signedAt: string | null;
   initialContent: ReportDocument;
   syncKey: number;
   images: StudyImage[];
@@ -31,6 +40,16 @@ export interface ReportEditorProps {
   onChange: (doc: ReportDocument) => void;
   onInspectImageById: (imageId: string) => void;
   onOpenKeyImagePicker: () => void;
+}
+
+function formatStudyDate(isoString: string): string {
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) return '';
+  return new Intl.DateTimeFormat('en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  }).format(date);
 }
 
 function ToolbarButton({
@@ -57,8 +76,8 @@ function ToolbarButton({
       title={label}
       className={`inline-flex h-8 min-w-8 items-center justify-center rounded px-2 text-xs font-medium transition-colors sm:h-7 sm:min-w-7 ${
         active
-          ? 'bg-[var(--ink-primary)] text-white'
-          : 'text-[var(--ink-secondary)] hover:bg-[var(--surface-canvas)] hover:text-[var(--ink-primary)]'
+          ? 'bg-[var(--accent-primary)] text-white'
+          : 'text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)]'
       } disabled:cursor-not-allowed disabled:opacity-35`}
     >
       {children}
@@ -69,6 +88,9 @@ function ToolbarButton({
 export const ReportEditor = forwardRef<ReportEditorHandle, ReportEditorProps>(
   function ReportEditor(
     {
+      study,
+      reportStatus,
+      signedAt,
       initialContent,
       syncKey,
       images,
@@ -163,6 +185,22 @@ export const ReportEditor = forwardRef<ReportEditorHandle, ReportEditorProps>(
       [editor, insertKeyImageAtCursor],
     );
 
+    const statusStamp =
+      reportStatus === 'signed'
+        ? {
+            label: 'Signed',
+            classes: 'border-[#0f766e]/35 bg-[#edfcf8] text-[#0f766e]',
+          }
+        : reportStatus === 'draft'
+          ? {
+              label: 'Draft',
+              classes: 'border-[#cbd5e1] bg-[#f8fafc] text-[#334155]',
+            }
+          : {
+              label: 'Unread',
+              classes: 'border-[#cbd5e1] bg-[#f8fafc] text-[#475569]',
+            };
+
     return (
       <div className="flex min-h-0 flex-1 flex-col">
         {/* Sticky clinical formatting bar — completely hidden when signed/read-only */}
@@ -170,7 +208,7 @@ export const ReportEditor = forwardRef<ReportEditorHandle, ReportEditorProps>(
           <div
             role="toolbar"
             aria-label="Report formatting"
-            className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-white px-4 py-2 sm:px-6"
+            className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--surface-panel)] px-4 py-2 sm:px-6"
           >
             <div className="flex flex-wrap items-center gap-0.5">
               <ToolbarButton
@@ -256,7 +294,7 @@ export const ReportEditor = forwardRef<ReportEditorHandle, ReportEditorProps>(
             <button
               type="button"
               onClick={onOpenKeyImagePicker}
-              className="inline-flex items-center gap-1.5 rounded border border-[var(--border-strong)] bg-[var(--surface-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--accent-primary)] hover:bg-[var(--accent-surface)] hover:text-[var(--accent-primary)]"
+              className="inline-flex h-7 items-center gap-1.5 rounded border border-[var(--border-strong)] bg-[var(--surface-subtle)] px-2.5 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--accent-focus)] hover:bg-[var(--surface-hover)]"
             >
               <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Insert key image</span>
@@ -267,7 +305,7 @@ export const ReportEditor = forwardRef<ReportEditorHandle, ReportEditorProps>(
           </div>
         ) : null}
 
-        {/* Centered clinical report sheet on quiet studio canvas */}
+        {/* Centered illuminated clinical report sheet on reading-room studio canvas */}
         <div
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
@@ -275,14 +313,56 @@ export const ReportEditor = forwardRef<ReportEditorHandle, ReportEditorProps>(
           className="flex-1 overflow-y-auto bg-[var(--surface-canvas)] px-4 py-6 sm:px-8 sm:py-8"
         >
           <div
-            className={`mx-auto w-full max-w-[760px] rounded-md border bg-[var(--surface-sheet)] px-6 py-7 transition-colors sm:px-10 sm:py-9 ${
+            style={{ boxShadow: 'var(--sheet-shadow)' }}
+            className={`mx-auto w-full max-w-[760px] rounded-md border bg-[var(--surface-sheet)] px-6 py-7 text-[var(--sheet-ink-primary)] transition-colors sm:px-10 sm:py-9 ${
               isDragOver
-                ? 'border-[var(--accent-primary)] ring-2 ring-[var(--accent-primary)]/20'
-                : 'border-[var(--border-subtle)]'
+                ? 'border-[#0f766e] ring-2 ring-[#0f766e]/25'
+                : 'border-[var(--sheet-border)]'
             }`}
           >
+            {/* Formal clinical document letterhead integrated into the medical record */}
+            <div
+              data-report-letterhead=""
+              className="mb-6 flex flex-wrap items-start justify-between gap-4 border-b border-[var(--sheet-border)] pb-4"
+            >
+              <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
+                <dt className="font-medium text-[var(--sheet-ink-muted)]">
+                  Exam
+                </dt>
+                <dd className="font-semibold text-[var(--sheet-ink-primary)]">
+                  {study.description}
+                </dd>
+                <dt className="font-medium text-[var(--sheet-ink-muted)]">
+                  Patient
+                </dt>
+                <dd className="text-[var(--sheet-ink-secondary)]">
+                  {study.patientName} ({study.patientAge}
+                  {study.patientSex}){' '}
+                  <span className="font-mono text-[11px] text-[var(--sheet-ink-muted)]">
+                    {study.patientMrn}
+                  </span>
+                </dd>
+                <dt className="font-medium text-[var(--sheet-ink-muted)]">
+                  Accession
+                </dt>
+                <dd className="font-mono text-[11px] text-[var(--sheet-ink-secondary)] tabular-nums">
+                  {study.accessionNumber}{' '}
+                  <span className="ml-2 font-sans text-xs text-[var(--sheet-ink-muted)]">
+                    {study.modality} / {formatStudyDate(study.studyDate)}
+                  </span>
+                </dd>
+              </dl>
+
+              <span
+                data-document-stamp={reportStatus}
+                className={`inline-flex shrink-0 items-center rounded border px-2.5 py-1 font-mono text-[11px] font-semibold tracking-wide ${statusStamp.classes}`}
+              >
+                {statusStamp.label}
+              </span>
+            </div>
+
             {isDragOver ? (
-              <div className="mb-4 rounded border border-dashed border-[var(--accent-primary)] bg-[var(--accent-surface)] px-3 py-2 text-xs font-medium text-[var(--accent-primary)]">
+              <div className="mb-4 rounded border border-dashed border-[#0f766e] bg-[#edfcf8] px-3 py-2 text-xs font-medium text-[#0f766e]">
                 Drop image to place it as an inline key image in the report
               </div>
             ) : null}
@@ -290,6 +370,12 @@ export const ReportEditor = forwardRef<ReportEditorHandle, ReportEditorProps>(
             <KeyImageContext.Provider value={keyImageContextValue}>
               <EditorContent editor={editor} />
             </KeyImageContext.Provider>
+
+            <div className="mt-8 border-t border-[var(--sheet-border)] pt-3.5 text-[11px] text-[var(--sheet-ink-muted)]">
+              {reportStatus === 'signed'
+                ? `Finalized clinical record — signed ${formatSignedDateTime(signedAt)}.`
+                : 'Electronic draft — changes autosaved continuously.'}
+            </div>
           </div>
         </div>
       </div>

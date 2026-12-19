@@ -11,6 +11,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import type { ReportStatus, StudyDetail } from '@/lib/types';
+import { ThemeToggle } from '@/components/shared/ThemeToggle';
 import {
   getSaveStatusLabel,
   type SaveStatus,
@@ -136,12 +137,12 @@ function ClinicalChecksButton({
       aria-expanded={isOpen}
       data-laterality-status={hasVerify ? 'warning' : 'ok'}
       data-clinical-checks-status={status}
-      className={`inline-flex items-center gap-1.5 rounded border px-2 py-1 text-xs font-medium transition-colors ${
+      className={`inline-flex h-8 items-center gap-1.5 rounded border px-2.5 text-xs font-medium transition-colors ${
         hasVerify
-          ? 'border-[var(--signal-warning-border)] bg-[var(--signal-warning-bg)] text-[var(--signal-warning)] hover:bg-[#fef3c7]'
+          ? 'border-[var(--signal-warning-border)] bg-[var(--signal-warning-bg)] text-[var(--signal-warning)] hover:opacity-90'
           : hasNotes
-            ? 'border-[var(--border-strong)] bg-[var(--surface-subtle)] text-[var(--ink-primary)] hover:bg-[var(--surface-canvas)]'
-            : 'border-[var(--border-subtle)] bg-white text-[var(--ink-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink-primary)]'
+            ? 'border-[var(--border-strong)] bg-[var(--surface-subtle)] text-[var(--ink-primary)] hover:bg-[var(--surface-hover)]'
+            : 'border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]'
       }`}
     >
       {hasVerify ? (
@@ -185,7 +186,7 @@ export function WorkspaceHeader({
   const isSigned = reportStatus === 'signed';
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-white">
+    <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--surface-header)] text-[var(--ink-primary)]">
       {/* Primary bar */}
       <div className="flex h-12 items-center justify-between gap-3 px-3 sm:px-4 lg:h-13">
         <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
@@ -198,7 +199,7 @@ export function WorkspaceHeader({
                 ? 'Resolve the active conflict before returning to worklist'
                 : 'Return to worklist (Alt+Left)'
             }
-            className="inline-flex shrink-0 items-center gap-1.5 rounded border border-[var(--border-subtle)] bg-white px-2.5 py-1 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:bg-[var(--surface-subtle)] disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-2.5 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isReturningToWorklist ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -210,7 +211,7 @@ export function WorkspaceHeader({
 
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h1 className="truncate text-sm font-semibold tracking-[-0.01em] text-[var(--ink-primary)]">
+              <h1 className="truncate font-display text-sm font-semibold tracking-[-0.015em] text-[var(--ink-primary)]">
                 {study.description}
               </h1>
               <span className="hidden shrink-0 font-mono text-xs text-[var(--ink-muted)] tabular-nums sm:inline">
@@ -225,8 +226,8 @@ export function WorkspaceHeader({
         </div>
 
         {/* Right controls — status inline on desktop (>= 1024px) */}
-        <div className="flex shrink-0 items-center gap-2.5">
-          <div className="hidden items-center gap-3 lg:flex">
+        <div className="flex shrink-0 items-center gap-2">
+          <div className="hidden items-center gap-2.5 lg:flex">
             <SaveIndicator
               saveStatus={saveStatus}
               reportStatus={reportStatus}
@@ -238,12 +239,13 @@ export function WorkspaceHeader({
               isOpen={showLateralityPopover}
               onClick={onToggleLaterality}
             />
+            <ThemeToggle />
             <button
               type="button"
               onClick={onOpenShortcuts}
               aria-label="Keyboard shortcuts"
               title="Keyboard shortcuts (?)"
-              className="inline-flex items-center gap-1 rounded border border-[var(--border-subtle)] bg-white px-2 py-1 text-xs text-[var(--ink-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink-primary)]"
+              className="inline-flex h-8 items-center gap-1 rounded border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-2 text-xs text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
             >
               <Keyboard className="h-3.5 w-3.5" aria-hidden="true" />
               <kbd className="font-mono text-[10px]">?</kbd>
@@ -251,7 +253,7 @@ export function WorkspaceHeader({
           </div>
 
           {isSigned ? (
-            <span className="inline-flex items-center gap-1.5 rounded border border-[var(--status-signed-border)] bg-[var(--status-signed-bg)] px-2.5 py-1 text-xs font-medium text-[var(--status-signed)]">
+            <span className="inline-flex h-8 items-center gap-1.5 rounded border border-[var(--status-signed-border)] bg-[var(--status-signed-bg)] px-2.5 text-xs font-medium text-[var(--status-signed)]">
               <FileCheck2 className="h-3.5 w-3.5" aria-hidden="true" />
               Signed
             </span>
@@ -260,36 +262,39 @@ export function WorkspaceHeader({
               type="button"
               onClick={onRequestSign}
               disabled={!canSign || isSigning}
-              className="inline-flex items-center gap-1.5 rounded bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[var(--accent-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-8 items-center gap-1.5 rounded bg-[var(--accent-primary)] px-3 text-xs font-semibold text-white transition-colors hover:bg-[var(--accent-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isSigning ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-              ) : null}
+              ) : (
+                <FileCheck2 className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
               <span>{isSigning ? 'Signing...' : 'Sign report'}</span>
             </button>
           )}
         </div>
       </div>
 
-      {/* Dedicated Status Rail below 1024px so Save state & Laterality never wrap or vanish */}
-      <div className="flex h-9 items-center justify-between gap-2 border-t border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 sm:px-4 lg:hidden">
+      {/* Dedicated Status Rail below 1024px so Save state & Checks never wrap or vanish */}
+      <div className="flex h-10 items-center justify-between gap-2 border-t border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 sm:px-4 lg:hidden">
         <SaveIndicator
           saveStatus={saveStatus}
           reportStatus={reportStatus}
           lastSavedAt={lastSavedAt}
         />
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <ClinicalChecksButton
             verifyCount={verifyCount}
             noteCount={noteCount}
             isOpen={showLateralityPopover}
             onClick={onToggleLaterality}
           />
+          <ThemeToggle className="h-8 w-8" />
           <button
             type="button"
             onClick={onOpenShortcuts}
             aria-label="Keyboard shortcuts"
-            className="rounded border border-[var(--border-subtle)] bg-white px-1.5 py-1 text-xs text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+            className="inline-flex h-8 w-8 items-center justify-center rounded border border-[var(--border-subtle)] bg-[var(--surface-panel)] text-xs text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
           >
             <Keyboard className="h-3.5 w-3.5" />
           </button>

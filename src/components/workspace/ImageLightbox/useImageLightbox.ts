@@ -1,8 +1,11 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { StudyImage } from '@/lib/types';
 import { useModalFocusTrap } from '@/lib/use-modal-focus';
+
+export type LightboxZoom = 1 | 1.5 | 2;
+export type LightboxContrastPreset = 'default' | 'high' | 'soft';
 
 export interface UseImageLightboxOptions {
   images: StudyImage[];
@@ -13,6 +16,9 @@ export interface UseImageLightboxOptions {
   onInsertImage: (image: StudyImage) => void;
 }
 
+const ZOOM_STEPS: LightboxZoom[] = [1, 1.5, 2];
+const CONTRAST_STEPS: LightboxContrastPreset[] = ['default', 'high', 'soft'];
+
 export function useImageLightbox({
   images,
   activeIndex,
@@ -22,6 +28,11 @@ export function useImageLightbox({
   onInsertImage,
 }: UseImageLightboxOptions) {
   const dialogRef = useRef<HTMLDivElement>(null);
+  const [zoom, setZoom] = useState<LightboxZoom>(1);
+  const [contrastPreset, setContrastPreset] =
+    useState<LightboxContrastPreset>('default');
+  const [inverted, setInverted] = useState(false);
+
   const isOpen =
     activeIndex !== null && activeIndex >= 0 && activeIndex < images.length;
   const currentImage = isOpen ? images[activeIndex]! : null;
@@ -61,7 +72,16 @@ export function useImageLightbox({
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [activeIndex, currentImage, images.length, isOpen, onChangeIndex, onClose, onInsertImage, readOnly]);
+  }, [
+    activeIndex,
+    currentImage,
+    images.length,
+    isOpen,
+    onChangeIndex,
+    onClose,
+    onInsertImage,
+    readOnly,
+  ]);
 
   const handlePrevious = () => {
     if (activeIndex === null) return;
@@ -79,12 +99,58 @@ export function useImageLightbox({
     onClose();
   };
 
+  const handleCycleZoom = () => {
+    setZoom((prev) => {
+      const idx = ZOOM_STEPS.indexOf(prev);
+      return ZOOM_STEPS[(idx + 1) % ZOOM_STEPS.length] ?? 1;
+    });
+  };
+
+  const handleCycleContrast = () => {
+    setContrastPreset((prev) => {
+      const idx = CONTRAST_STEPS.indexOf(prev);
+      return CONTRAST_STEPS[(idx + 1) % CONTRAST_STEPS.length] ?? 'default';
+    });
+  };
+
+  const handleToggleInvert = () => {
+    setInverted((v) => !v);
+  };
+
+  const handleResetView = () => {
+    setZoom(1);
+    setContrastPreset('default');
+    setInverted(false);
+  };
+
+  const hasAdjustments = zoom !== 1 || contrastPreset !== 'default' || inverted;
+
+  const imageFilter = [
+    contrastPreset === 'high'
+      ? 'contrast(1.38) brightness(1.06)'
+      : contrastPreset === 'soft'
+        ? 'contrast(0.9) brightness(1.12)'
+        : '',
+    inverted ? 'invert(1)' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
   return {
     dialogRef,
     isOpen,
     currentImage,
+    zoom,
+    contrastPreset,
+    inverted,
+    hasAdjustments,
+    imageFilter: imageFilter || undefined,
     handlePrevious,
     handleNext,
     handleInsertAndClose,
+    handleCycleZoom,
+    handleCycleContrast,
+    handleToggleInvert,
+    handleResetView,
   };
 }

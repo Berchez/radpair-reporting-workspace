@@ -37,12 +37,12 @@ export function KeyImagePickerModal({
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className="w-full max-w-lg overflow-hidden rounded-md border border-[var(--border-subtle)] bg-white focus:outline-none"
+        className="w-full max-w-lg overflow-hidden rounded-md border border-[var(--border-subtle)] bg-[var(--surface-panel)] focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3">
           <div>
-            <h2 className="text-sm font-semibold text-[var(--ink-primary)]">
+            <h2 className="font-display text-sm font-semibold text-[var(--ink-primary)]">
               Insert key image at cursor
             </h2>
             <p className="mt-0.5 text-xs text-[var(--ink-secondary)]">
@@ -54,7 +54,7 @@ export function KeyImagePickerModal({
             type="button"
             onClick={onClose}
             aria-label="Close key image picker"
-            className="rounded p-1 text-[var(--ink-muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink-primary)]"
+            className="rounded p-1.5 text-[var(--ink-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -76,7 +76,7 @@ export function KeyImagePickerModal({
                   className={`flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors ${
                     isSelected
                       ? 'bg-[var(--accent-surface)]'
-                      : 'hover:bg-[var(--surface-subtle)]'
+                      : 'hover:bg-[var(--surface-hover)]'
                   }`}
                 >
                   <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded bg-[var(--surface-pacs)]">
