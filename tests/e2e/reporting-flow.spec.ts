@@ -1,0 +1,307 @@
+import { config as loadEnv } from 'dotenv';
+import { expect, test } from '@playwright/test';
+import { eq } from 'drizzle-orm';
+import { closeDb, getDb } from '@/db';
+import { reports } from '@/db/schema';
+import { SEED_STUDIES, seedDatabase } from '@/db/seed';
+
+loadEnv({ path: '.env.local' });
+loadEnv();
+
+const E2E_STUDY_ID = 'study-08';
+
+async function resetE2eStudy() {
+  const db = getDb();
+  const seed = SEED_STUDIES.find((s) => s.id === E2E_STUDY_ID)!;
+  await db
+    .update(reports)
+    .set({
+      status: seed.report.status,
+      content: seed.report.content,
+      version: seed.report.version,
+      signedAt: seed.report.signedAt,
+      updatedAt: seed.report.updatedAt,
+    })
+    .where(eq(reports.studyId, E2E_STUDY_ID));
+}
+
+test.describe('Radiology Reporting Workspace E2E', () => {
+  test.beforeAll(async () => {
+    await seedDatabase();
+    await resetE2eStudy();
+  });
+
+  test.afterAll(async () => {
+    await resetE2eStudy();
+    await closeDb();
+  });
+
+  test('worklist lists statuses, opens study, edits rich text + key images, protects against accidental delete, and restores on reload', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 860 });
+    await page.goto('/');
+
+    // Worklist renders seeded studies across all three statuses
+    await expect(page.getByRole('heading', { name: 'Radiology reporting' })).toBeVisible();
+    const table = page.locator('table');
+    await expect(table.getByRole('link', { name: 'XR Right Ankle 3 Views' })).toBeVisible();
+    await expect(table.getByRole('link', { name: 'MRI Right Knee without contrast' })).toBeVisible();
+    await expect(table.getByRole('link', { name: 'MRI Lumbar Spine without contrast' })).toBeVisible();
+
+    // Open target unread study
+    await table.getByRole('link', { name: 'XR Right Ankle 3 Views' }).click();
+    await expect(page).toHaveURL(`/studies/${E2E_STUDY_ID}`);
+    await expect(page.getByRole('heading', { name: 'XR Right Ankle 3 Views' })).toBeVisible();
+
+    // Edit findings in TipTap rich-text editor
+    const editor = page.locator('.ProseMirror');
+    await expect(editor).toBeVisible();
+    await editor.click();
+    await page.keyboard.press('Control+End');
+    await page.keyboard.type(
+      'Lateral malleolar soft tissue swelling of the right ankle without displaced fracture.',
+    );
+
+    // Insert two key images from the diagnostic film rail
+    await page.locator('[data-insert-image-id="img-08-1"]').click();
+    await page.locator('[data-insert-image-id="img-08-2"]').click();
+
+    const keyBlocks = page.locator('[data-key-image-block]');
+    await expect(keyBlocks).toHaveCount(2);
+
+    // Edit inline caption of first key image
+    const firstCaption = keyBlocks.nth(0).locator('[data-key-image-caption]');
+    await firstCaption.fill('AP right ankle view showing lateral swelling.');
+    await firstCaption.press('Enter');
+
+    // Type additional text ABOVE the key images first to prove live getPos() tracking works
+    await editor.locator('p').first().click();
+    await page.keyboard.type('Updated clinical context. ');
+
+    // Move second key image above the first key image
+    await keyBlocks.nth(1).getByRole('button', { name: 'Move key image up' }).click();
+    await expect(keyBlocks.nth(0)).toHaveAttribute('data-image-id', 'img-08-2');
+    await expect(keyBlocks.nth(1)).toHaveAttribute('data-image-id', 'img-08-1');
+
+    // Backspacing immediately after the final key image selects it rather than silently deleting it
+    await editor.click();
+    await page.keyboard.press('Control+End');
+    await page.keyboard.press('Backspace');
+    await expect(keyBlocks).toHaveCount(2);
+
+    // Wait for autosave to settle as Saved
+    await expect(page.locator('[data-save-status="saved"]').first()).toBeVisible({
+      timeout: 10_000,
+    });
+
+    // Full reload must restore exact text, moved key image order, and edited caption
+    await page.reload();
+    await expect(page.locator('.ProseMirror')).toContainText(
+      'Lateral malleolar soft tissue swelling of the right ankle without displaced fracture.',
+    );
+    const reloadedBlocks = page.locator('[data-key-image-block]');
+    await expect(reloadedBlocks).toHaveCount(2);
+    await expect(reloadedBlocks.nth(0)).toHaveAttribute('data-image-id', 'img-08-2');
+    await expect(reloadedBlocks.nth(1)).toHaveAttribute('data-image-id', 'img-08-1');
+    await expect(
+      reloadedBlocks.nth(1).locator('[data-key-image-caption]'),
+    ).toHaveValue('AP right ankle view showing lateral swelling.');
+
+    // Return to worklist without losing work; study status is now Draft
+    await page.getByRole('button', { name: 'Worklist' }).click();
+    await expect(page).toHaveURL('/');
+    const row = page.locator(`tr[data-study-id="${E2E_STUDY_ID}"]`);
+    await expect(row).toContainText('Draft');
+  });
+
+  test('preserves local edits when save fails and recovers on Retry save', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 860 });
+    await page.goto(`/studies/${E2E_STUDY_ID}`);
+    await expect(page.locator('.ProseMirror')).toBeVisible();
+
+    let shouldFail = true;
+    await page.route(`**/api/studies/${E2E_STUDY_ID}/report`, async (route) => {
+      if (shouldFail && route.request().method() === 'PATCH') {
+        await route.fulfill({
+          status: 503,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            error: {
+              code: 'DATABASE_UNAVAILABLE',
+              message: 'Simulated storage interruption.',
+            },
+          }),
+        });
+        return;
+      }
+      await route.continue();
+    });
+
+    const editor = page.locator('.ProseMirror');
+    await editor.locator('p').last().click();
+    await page.keyboard.press('Control+End');
+    await page.keyboard.type(' Preserved across simulated failure.');
+
+    await expect(page.locator('[data-save-error-banner]')).toBeVisible({
+      timeout: 10_000,
+    });
+    await expect(page.locator('[data-save-error-banner]')).toContainText(
+      'Simulated storage interruption.',
+    );
+    await expect(editor).toContainText('Preserved across simulated failure.');
+
+    // Unblock API and retry save
+    shouldFail = false;
+    await page.getByRole('button', { name: 'Retry save' }).click();
+    await expect(page.locator('[data-save-error-banner]')).toBeHidden({
+      timeout: 10_000,
+    });
+    await expect(page.locator('[data-save-status="saved"]').first()).toBeVisible({
+      timeout: 10_000,
+    });
+  });
+
+  test('detects multi-tab conflict without silently overwriting and allows comparing and loading latest', async ({
+    browser,
+  }) => {
+    const contextA = await browser.newContext({
+      viewport: { width: 1280, height: 860 },
+    });
+    const contextB = await browser.newContext({
+      viewport: { width: 1280, height: 860 },
+    });
+    const pageA = await contextA.newPage();
+    const pageB = await contextB.newPage();
+
+    try {
+      await Promise.all([
+        pageA.goto(`/studies/${E2E_STUDY_ID}`),
+        pageB.goto(`/studies/${E2E_STUDY_ID}`),
+      ]);
+
+      await expect(pageA.locator('.ProseMirror')).toBeVisible();
+      await expect(pageB.locator('.ProseMirror')).toBeVisible();
+
+      // Tab A edits and saves
+      await pageA.locator('.ProseMirror p').last().click();
+      await pageA.keyboard.press('Control+End');
+      await pageA.keyboard.type(' Authoritative edit from Tab A.');
+      await expect(pageA.locator('[data-save-status="saved"]').first()).toBeVisible({
+        timeout: 10_000,
+      });
+
+      // Tab B (holding stale version) edits -> server rejects with 409 Conflict
+      await pageB.locator('.ProseMirror p').last().click();
+      await pageB.keyboard.press('Control+End');
+      await pageB.keyboard.type(' Competing edit from Tab B.');
+
+      const banner = pageB.locator('[data-conflict-banner]');
+      await expect(banner).toBeVisible({ timeout: 10_000 });
+      await expect(pageB.locator('.ProseMirror')).toContainText(
+        'Competing edit from Tab B.',
+      );
+
+      // Compare shows both tabs' lines
+      await banner.getByRole('button', { name: 'Compare' }).click();
+      await expect(banner).toContainText('Authoritative edit from Tab A.');
+      await expect(banner).toContainText('Competing edit from Tab B.');
+
+      // Load latest adopts Tab A's saved version cleanly
+      await banner.getByRole('button', { name: 'Load latest' }).click();
+      await expect(banner).toBeHidden();
+      await expect(pageB.locator('.ProseMirror')).toContainText(
+        'Authoritative edit from Tab A.',
+      );
+    } finally {
+      await contextA.close();
+      await contextB.close();
+    }
+  });
+
+  test('flags deterministic laterality mismatch, signs report immutably, and server refuses edits after signing', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 860 });
+
+    // Check pre-seeded laterality contradiction on study-01 (Right Knee with "left" in Impression)
+    await page.goto('/studies/study-01');
+    const lateralityBtn = page.locator('[data-laterality-status="warning"]').first();
+    await expect(lateralityBtn).toBeVisible();
+    await lateralityBtn.click();
+    await expect(page.getByText(/Possible laterality mismatch/i)).toBeVisible();
+
+    // Sign E2E_STUDY_ID and confirm UI lock + server-side 409 refusal
+    await page.goto(`/studies/${E2E_STUDY_ID}`);
+    await expect(page.locator('.ProseMirror')).toBeVisible();
+    await page.getByRole('button', { name: 'Sign report' }).click();
+    await expect(
+      page.getByRole('dialog', { name: 'Confirm report signature' }),
+    ).toBeVisible();
+    await page.getByRole('button', { name: /Confirm and sign|Sign anyway/i }).click();
+
+    await expect(page.locator('[data-signed-banner]')).toBeVisible({
+      timeout: 10_000,
+    });
+    await expect(page.getByRole('toolbar', { name: 'Report formatting' })).toHaveCount(0);
+    // Immediately after signing (before any reload), key image inputs & remove buttons must be gone
+    await expect(page.locator('[data-key-image-caption]')).toHaveCount(0);
+    await expect(
+      page.getByRole('button', { name: 'Remove key image from report' }),
+    ).toHaveCount(0);
+
+    // Direct API mutation on signed report MUST be rejected with 409 REPORT_SIGNED
+    const apiRes = await page.request.patch(`/api/studies/${E2E_STUDY_ID}/report`, {
+      data: {
+        expectedVersion: 99,
+        content: {
+          type: 'doc',
+          content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Tampered' }] }],
+        },
+      },
+    });
+    expect(apiRes.status()).toBe(409);
+    const body = await apiRes.json();
+    expect(body.error.code).toBe('REPORT_SIGNED');
+  });
+
+  test('adapts cleanly to narrow split-screen and compact mobile viewports with lightbox navigation', async ({
+    page,
+  }) => {
+    // Narrow split-screen (768px): collapsible horizontal dark filmstrip + no horizontal overflow
+    await page.setViewportSize({ width: 768, height: 900 });
+    await page.goto('/studies/study-01');
+    await expect(page.locator('.ProseMirror')).toBeVisible();
+    await expect(page.getByText('Study images (4)').first()).toBeVisible();
+
+    const narrowOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    );
+    expect(narrowOverflow).toBe(false);
+
+    // Open Lightbox from ribbon and close with Escape
+    await page.getByRole('button', { name: 'View' }).first().click();
+    const lightbox = page.getByRole('dialog', { name: /Study image viewer/i });
+    await expect(lightbox).toBeVisible();
+    await page.keyboard.press('ArrowRight');
+    await expect(lightbox.getByText('2/4')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(lightbox).toBeHidden();
+
+    // Compact mobile (390px): segmented Report / Images tabs + no horizontal overflow
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.getByRole('tab', { name: 'Report' })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Images (4)' })).toBeVisible();
+    await page.getByRole('tab', { name: 'Images (4)' }).click();
+    await expect(
+      page.locator('[data-film-mode="mobile-grid"]').getByText('Sagittal T2 FS'),
+    ).toBeVisible();
+
+    const mobileOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    );
+    expect(mobileOverflow).toBe(false);
+  });
+});
