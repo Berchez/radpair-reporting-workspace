@@ -49,7 +49,7 @@ export function LateralityPopover({
     <section
       aria-label="Clinical check results"
       data-clinical-checks-panel=""
-      className="border-b border-[var(--border-subtle)] bg-[var(--surface-panel)] px-4 py-3 sm:px-6"
+      className="max-h-[45dvh] shrink-0 overflow-y-auto border-b border-[var(--border-subtle)] bg-[var(--surface-panel)] px-4 py-3 sm:px-6"
     >
       <div className="mx-auto flex max-w-[760px] items-start justify-between gap-4">
         <div className="min-w-0 flex-1 space-y-3">

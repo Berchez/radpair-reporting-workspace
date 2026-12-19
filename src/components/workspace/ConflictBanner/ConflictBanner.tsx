@@ -34,7 +34,7 @@ export function ConflictBanner(props: ConflictBannerProps) {
       role="alert"
       aria-live="assertive"
       data-conflict-banner=""
-      className="border-b border-[var(--signal-warning-border)] bg-[var(--signal-warning-bg)] px-4 py-3 sm:px-6"
+      className="max-h-[45dvh] shrink-0 overflow-y-auto border-b border-[var(--signal-warning-border)] bg-[var(--signal-warning-bg)] px-4 py-3 sm:px-6"
     >
       <div className="mx-auto max-w-[760px] space-y-3">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">

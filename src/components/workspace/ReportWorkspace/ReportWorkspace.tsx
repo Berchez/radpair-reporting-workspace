@@ -135,7 +135,7 @@ export function ReportWorkspace({ studyId }: ReportWorkspaceProps) {
   const isSigned = report.status === 'signed';
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-[var(--surface-canvas)]">
+    <div className="flex h-dvh flex-col overflow-hidden bg-[var(--surface-canvas)]">
       <WorkspaceHeader
         study={study}
         reportStatus={report.status}
@@ -225,7 +225,7 @@ export function ReportWorkspace({ studyId }: ReportWorkspaceProps) {
           hidden={mobileTab !== 'images'}
           className={
             mobileTab === 'images'
-              ? 'flex flex-1 overflow-y-auto sm:hidden'
+              ? 'block flex-1 overflow-y-auto bg-[var(--surface-pacs)] sm:hidden'
               : 'hidden'
           }
         >

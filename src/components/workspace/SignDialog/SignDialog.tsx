@@ -34,7 +34,7 @@ export function SignDialog({
       role="dialog"
       aria-modal="true"
       aria-label="Confirm report signature"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 py-6 sm:p-6"
       onClick={() => {
         if (!isSigning) onClose();
       }}
@@ -42,10 +42,10 @@ export function SignDialog({
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className="w-full max-w-md rounded-md border border-[var(--border-subtle)] bg-[var(--surface-panel)] p-5 focus:outline-none"
+        className="flex max-h-[calc(100dvh-3rem)] w-full max-w-md flex-col overflow-hidden rounded-md border border-[var(--border-subtle)] bg-[var(--surface-panel)] p-5 focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
           <div className="flex items-center gap-2">
             <FileCheck2
               className="h-4 w-4 text-[var(--accent-ink)]"
@@ -66,7 +66,7 @@ export function SignDialog({
           </button>
         </div>
 
-        <div className="mt-3 space-y-3 text-xs text-[var(--ink-secondary)]">
+        <div className="mt-3 min-h-0 flex-1 space-y-3 overflow-y-auto pr-1 text-xs text-[var(--ink-secondary)]">
           <p>
             Signing locks{' '}
             <strong className="font-medium text-[var(--ink-primary)]">
@@ -115,7 +115,7 @@ export function SignDialog({
           ) : null}
         </div>
 
-        <div className="mt-5 flex items-center justify-end gap-2">
+        <div className="mt-5 flex shrink-0 items-center justify-end gap-2 border-t border-[var(--border-subtle)] pt-3">
           <button
             type="button"
             data-autofocus=""

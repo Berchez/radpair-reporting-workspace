@@ -134,9 +134,9 @@ export function FilmRail({
       <section
         aria-label="Study images"
         data-film-mode="mobile-grid"
-        className="flex-1 bg-[var(--surface-pacs)] p-4 text-[var(--ink-on-pacs)]"
+        className="min-h-full w-full bg-[var(--surface-pacs)] px-4 pt-4 pb-0 text-[var(--ink-on-pacs)]"
       >
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 pb-12 sm:grid-cols-2">
           {images.map((image, index) => {
             const placedCount = usageMap.get(image.id) ?? 0;
             return (
@@ -216,7 +216,7 @@ export function FilmRail({
         ) : null}
       </div>
 
-      <div className="flex-1 space-y-2.5 overflow-y-auto p-2.5">
+      <div className="flex-1 space-y-2.5 overflow-y-auto p-2.5 pb-8">
         {images.map((image, index) => {
           const placedCount = usageMap.get(image.id) ?? 0;
           return (

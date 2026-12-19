@@ -308,14 +308,49 @@ test.describe('Radiology Reporting Workspace E2E', () => {
     await page.keyboard.press('Escape');
     await expect(lightbox).toBeHidden();
 
-    // Compact mobile (390px): segmented Report / Images tabs + no horizontal overflow
-    await page.setViewportSize({ width: 390, height: 844 });
+    // Compact mobile (375x667): segmented Report / Images tabs, bottom clearance, viewport-safe modals, no overflow
+    await page.setViewportSize({ width: 375, height: 667 });
     await expect(page.getByRole('tab', { name: 'Report' })).toBeVisible();
     await expect(page.getByRole('tab', { name: 'Images (4)' })).toBeVisible();
     await page.getByRole('tab', { name: 'Images (4)' }).click();
     await expect(
       page.locator('[data-film-mode="mobile-grid"]').getByText('Sagittal T2 FS'),
     ).toBeVisible();
+
+    const mobileImagesBottomGap = await page.evaluate(() => {
+      const panel = document.getElementById('workspace-images-panel');
+      const articles = panel?.querySelectorAll('article');
+      if (!panel || !articles || articles.length === 0) return 0;
+      const last = articles[articles.length - 1]!;
+      panel.scrollTop = panel.scrollHeight;
+      const panelRect = panel.getBoundingClientRect();
+      const lastRect = last.getBoundingClientRect();
+      return Math.round(panelRect.bottom - lastRect.bottom);
+    });
+    expect(mobileImagesBottomGap).toBeGreaterThanOrEqual(24);
+
+    // Shortcuts modal & Sign dialog must never touch top/bottom edges of compact 375x667 mobile viewport
+    await page.locator('button[aria-label="Keyboard shortcuts"]').last().click();
+    const mobileShortcutsCard = page
+      .getByRole('dialog', { name: 'Editor keyboard shortcuts' })
+      .locator('> div');
+    await expect(mobileShortcutsCard).toBeVisible();
+    const shortcutsBox = await mobileShortcutsCard.boundingBox();
+    expect(shortcutsBox).toBeTruthy();
+    expect(shortcutsBox!.y).toBeGreaterThanOrEqual(20);
+    expect(shortcutsBox!.y + shortcutsBox!.height).toBeLessThanOrEqual(667 - 20);
+    await page.keyboard.press('Escape');
+
+    await page.getByRole('button', { name: 'Sign report' }).click();
+    const mobileSignCard = page
+      .getByRole('dialog', { name: 'Confirm report signature' })
+      .locator('> div');
+    await expect(mobileSignCard).toBeVisible();
+    const signBox = await mobileSignCard.boundingBox();
+    expect(signBox).toBeTruthy();
+    expect(signBox!.y).toBeGreaterThanOrEqual(20);
+    expect(signBox!.y + signBox!.height).toBeLessThanOrEqual(667 - 20);
+    await page.keyboard.press('Escape');
 
     const mobileOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
@@ -497,7 +532,7 @@ test.describe('Radiology Reporting Workspace E2E', () => {
         'PostgreSQL connected',
       );
       await expect(worklistPage.locator('footer')).toContainText(
-        'All rights reserved to Walter Berchez.',
+        'Synthetic mock dataset — no PHI',
       );
       await expect(
         worklistPage.getByRole('progressbar', { name: 'Signed reports progress' }),

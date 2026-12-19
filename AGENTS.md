@@ -40,7 +40,7 @@ Every change to the backend, database schema, or frontend editor must preserve t
 ## Frontend & UX Standards
 
 - Dual-theme clinical workstation calibrated for WCAG 2.1 AA in both modes:
-  - **Default (`dark`):** Reading-Room PACS Studio (`#090D14` / `#101723` / `#151E2C`) paired with an illuminated `760px` white clinical document sheet (`#FFFFFF` via `--sheet-*` tokens), surgical teal `#0F766E` primary actions, and diagnostic cyan `#38BDF8` focus rings.
+  - **Default (`dark`):** Reading-Room PACS Studio (`#090D14` / `#101723` / `#151E2C`) paired with a low-glare `760px` slate clinical document sheet (`#242E3D` with `#F8FAFC` prose via `--sheet-*` tokens), surgical teal `#0F766E` primary actions, and diagnostic cyan `#38BDF8` focus rings.
   - **Optional (`light`):** Swiss Clinical Instrument (`#F3F5F8` canvas, `#FFFFFF` panels, `#0F766E` primary accent, dark PACS film rail).
 - Typography: `Plus Jakarta Sans` (display/headers), `IBM Plex Sans` (clinical prose), `IBM Plex Mono` (accession codes, counters, keycaps only). Sentence case copy, visible keyboard focus, full keyboard-first navigation (including Lightbox `Z`/`W`/`I`/`0` and post-sign `Alt+→` next unread study), and clean adaptation across desktop (`>= 1024px`), narrow split-screen (`640–1023px`), and compact mobile (`< 640px`).
 - Avoid generic SaaS/AI template aesthetics (card-soup, ALL-CAPS eyebrows, vague error copy, scattered animations).

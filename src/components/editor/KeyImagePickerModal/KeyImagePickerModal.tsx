@@ -31,16 +31,16 @@ export function KeyImagePickerModal({
       role="dialog"
       aria-modal="true"
       aria-label="Insert key image at cursor"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 py-6 sm:p-6"
       onClick={onClose}
     >
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className="w-full max-w-lg overflow-hidden rounded-md border border-[var(--border-subtle)] bg-[var(--surface-panel)] focus:outline-none"
+        className="flex max-h-[calc(100dvh-3rem)] w-full max-w-lg flex-col overflow-hidden rounded-md border border-[var(--border-subtle)] bg-[var(--surface-panel)] focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3">
+        <div className="flex shrink-0 items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3">
           <div>
             <h2 className="font-display text-sm font-semibold text-[var(--ink-primary)]">
               Insert key image at cursor
@@ -60,7 +60,7 @@ export function KeyImagePickerModal({
           </button>
         </div>
 
-        <ul className="max-h-96 divide-y divide-[var(--border-subtle)] overflow-y-auto">
+        <ul className="min-h-0 flex-1 divide-y divide-[var(--border-subtle)] overflow-y-auto pb-2">
           {images.map((image, index) => {
             const isSelected = index === activeIndex;
             return (

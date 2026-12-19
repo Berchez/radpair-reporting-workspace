@@ -157,7 +157,7 @@ export function WorklistView() {
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-[1380px] flex-1 flex-col px-4 py-6 sm:px-6 sm:py-8">
+      <main className="mx-auto flex w-full max-w-[1380px] flex-1 flex-col px-4 pt-6 pb-10 sm:px-6 sm:pt-8 sm:pb-12">
         {/* Compact clinical queue overview strip */}
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
@@ -538,7 +538,7 @@ export function WorklistView() {
 
       {/* Grounded clinical workstation footer */}
       <footer className="mt-auto border-t border-[var(--border-subtle)] bg-[var(--surface-header)]">
-        <div className="mx-auto flex w-full max-w-[1380px] flex-col gap-2 px-4 py-3.5 text-xs text-[var(--ink-muted)] sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div className="mx-auto flex w-full max-w-[1380px] flex-wrap items-center justify-between gap-x-5 gap-y-2 px-4 py-3.5 text-xs text-[var(--ink-muted)] sm:px-6">
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
             <span
               data-db-health={healthStatus}
@@ -569,9 +569,6 @@ export function WorklistView() {
               Shortcuts guide
             </button>
           </div>
-          <p className="text-[var(--ink-muted)]">
-            All rights reserved to Walter Berchez.
-          </p>
         </div>
       </footer>
 
@@ -580,16 +577,16 @@ export function WorklistView() {
           role="dialog"
           aria-modal="true"
           aria-label="Worklist keyboard shortcuts"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 py-6 sm:p-6"
           onClick={() => setShowShortcuts(false)}
         >
           <div
             ref={shortcutsDialogRef}
             tabIndex={-1}
-            className="w-full max-w-md rounded-md border border-[var(--border-subtle)] bg-[var(--surface-panel)] p-5 focus:outline-none"
+            className="flex max-h-[calc(100dvh-3rem)] w-full max-w-md flex-col overflow-hidden rounded-md border border-[var(--border-subtle)] bg-[var(--surface-panel)] p-5 focus:outline-none"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
+            <div className="flex shrink-0 items-center justify-between border-b border-[var(--border-subtle)] pb-3">
               <h2 className="font-display text-sm font-semibold text-[var(--ink-primary)]">
                 Worklist shortcuts
               </h2>
@@ -603,7 +600,7 @@ export function WorklistView() {
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <dl className="mt-3 divide-y divide-[var(--border-subtle)] text-xs">
+            <dl className="mt-3 min-h-0 flex-1 divide-y divide-[var(--border-subtle)] overflow-y-auto pr-1 text-xs">
               {[
                 ['Move selection & preview', '↑ / ↓ or j / k'],
                 ['Open selected study', 'Enter'],

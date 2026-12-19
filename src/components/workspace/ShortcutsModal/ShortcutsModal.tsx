@@ -34,16 +34,16 @@ export function ShortcutsModal({ isOpen, onClose }: ShortcutsModalProps) {
       role="dialog"
       aria-modal="true"
       aria-label="Editor keyboard shortcuts"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 py-6 sm:p-6"
       onClick={onClose}
     >
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className="w-full max-w-md rounded-md border border-[var(--border-subtle)] bg-[var(--surface-panel)] p-5 focus:outline-none"
+        className="flex max-h-[calc(100dvh-3rem)] w-full max-w-md flex-col overflow-hidden rounded-md border border-[var(--border-subtle)] bg-[var(--surface-panel)] p-5 focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
+        <div className="flex shrink-0 items-center justify-between border-b border-[var(--border-subtle)] pb-3">
           <h2 className="font-display text-sm font-semibold text-[var(--ink-primary)]">
             Reporting shortcuts
           </h2>
@@ -58,7 +58,7 @@ export function ShortcutsModal({ isOpen, onClose }: ShortcutsModalProps) {
           </button>
         </div>
 
-        <dl className="mt-3 divide-y divide-[var(--border-subtle)] text-xs">
+        <dl className="mt-3 min-h-0 flex-1 divide-y divide-[var(--border-subtle)] overflow-y-auto pr-1 text-xs">
           {SHORTCUTS.map(([label, keys]) => (
             <div key={label} className="flex items-center justify-between gap-4 py-2">
               <dt className="text-[var(--ink-secondary)]">{label}</dt>
