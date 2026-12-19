@@ -1,5 +1,5 @@
-import type { ReportDocument } from '@/lib/types';
-import { extractKeyImageIds, extractPlainText } from '@/lib/validation';
+import type { ReportDocument, ReportInlineNode } from '@/lib/types';
+import { extractKeyImageIds } from '@/lib/validation';
 
 export interface DiffLine {
   status: 'unchanged' | 'local_only' | 'server_only';
@@ -13,16 +13,45 @@ export interface ReportComparisonSummary {
   lines: DiffLine[];
 }
 
+function inlineText(nodes: ReportInlineNode[] | undefined): string {
+  if (!nodes) return '';
+  return nodes
+    .map((n) => (n.type === 'text' ? n.text : '\n'))
+    .join('')
+    .trim();
+}
+
 function toNormalizedLines(doc: ReportDocument): string[] {
-  const lines = extractPlainText(doc)
-    .split('\n')
-    .map((line) => line.trim())
-    .filter(Boolean);
+  const lines: string[] = [];
 
   for (const block of doc.content) {
-    if (block.type === 'keyImage') {
+    if (block.type === 'heading' || block.type === 'paragraph') {
+      const text = inlineText(block.content);
+      if (text) lines.push(text);
+    } else if (block.type === 'keyImage') {
       const cap = block.attrs.caption.trim() || '(no caption)';
       lines.push(`[Key image ${block.attrs.imageId}] ${cap}`);
+    } else if (block.type === 'bulletList' || block.type === 'orderedList') {
+      for (const item of block.content) {
+        for (const child of item.content) {
+          if (child.type === 'paragraph') {
+            const text = inlineText(child.content);
+            if (text) lines.push(text);
+          } else if (
+            child.type === 'bulletList' ||
+            child.type === 'orderedList'
+          ) {
+            for (const nestedItem of child.content) {
+              for (const nestedParagraph of nestedItem.content) {
+                if (nestedParagraph.type === 'paragraph') {
+                  const text = inlineText(nestedParagraph.content);
+                  if (text) lines.push(text);
+                }
+              }
+            }
+          }
+        }
+      }
     }
   }
 

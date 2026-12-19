@@ -18,15 +18,21 @@ function resolveConnectionString(): string {
   return url;
 }
 
-function shouldUseSsl(connectionString: string): boolean {
+function resolveSslOption(
+  connectionString: string,
+): { rejectUnauthorized: boolean } | undefined {
   if (connectionString.includes('sslmode=disable')) {
-    return false;
+    return undefined;
   }
   try {
     const parsed = new URL(connectionString);
-    return parsed.hostname !== 'localhost' && parsed.hostname !== '127.0.0.1';
+    if (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1') {
+      return undefined;
+    }
+    const rejectUnauthorized = !connectionString.includes('sslmode=no-verify');
+    return { rejectUnauthorized };
   } catch {
-    return false;
+    return undefined;
   }
 }
 
@@ -38,9 +44,7 @@ export function getPool(): Pool {
       max: 10,
       idleTimeoutMillis: 20_000,
       connectionTimeoutMillis: 10_000,
-      ssl: shouldUseSsl(connectionString)
-        ? { rejectUnauthorized: false }
-        : undefined,
+      ssl: resolveSslOption(connectionString),
     });
     attachDatabasePool(poolInstance);
   }

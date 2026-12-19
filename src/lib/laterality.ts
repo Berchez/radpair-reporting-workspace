@@ -147,17 +147,17 @@ function findPositiveSides(text: string): {
 }
 
 function isIndicationSection(sectionName: string): boolean {
-  return /^(clinical\s+indication|indication|history|clinical\s+history|technique|comparison)$/i.test(
+  return /^(clinical\s+indication|indication|history|clinical\s+history|technique|comparison):?$/i.test(
     sectionName.trim(),
   );
 }
 
 function isFindingsSection(sectionName: string): boolean {
-  return /^findings?$/i.test(sectionName.trim());
+  return /^findings?:?$/i.test(sectionName.trim());
 }
 
 function isImpressionSection(sectionName: string): boolean {
-  return /^(impression|conclusion|summary)$/i.test(sectionName.trim());
+  return /^(impression|conclusion|summary):?$/i.test(sectionName.trim());
 }
 
 function truncateExcerpt(text: string, max = 110): string {

@@ -312,8 +312,8 @@ function buildSvg(spec: ImageSpec): string {
   <text x="18" y="30" fill="#9aa7ba" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13" font-weight="600">${spec.modality}</text>
   <text x="582" y="30" text-anchor="end" fill="#7d8ba0" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11">${spec.sliceLabel}</text>
 
-  <text x="20" y="306" fill="#cbd5e1" font-family="ui-monospace, SFMono-Regular, monospace" font-size="16" font-weight="600">${spec.orientationLeft}</text>
-  <text x="580" y="306" text-anchor="end" fill="#cbd5e1" font-family="ui-monospace, SFMono-Regular, monospace" font-size="16" font-weight="600">${spec.orientationRight}</text>
+  <text x="22" y="306" fill="#cbd5e1" font-family="ui-monospace, SFMono-Regular, monospace" font-size="16" font-weight="600">${spec.orientationLeft}</text>
+  <text x="556" y="306" text-anchor="end" fill="#cbd5e1" font-family="ui-monospace, SFMono-Regular, monospace" font-size="16" font-weight="600">${spec.orientationRight}</text>
 
   <text x="18" y="580" fill="#9aa7ba" font-family="ui-monospace, SFMono-Regular, monospace" font-size="12">${spec.seriesLabel}</text>
   <text x="582" y="580" text-anchor="end" fill="#5e6b7e" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10">Synthetic mock study</text>

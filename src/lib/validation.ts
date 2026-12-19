@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { ApiErrorDetail, ReportDocument } from '@/lib/types';
 
 export const MAX_BODY_BYTES = 131_072; // 128 KB
-export const MAX_JSON_DEPTH = 12;
+export const MAX_JSON_DEPTH = 18;
 export const MAX_DOC_NODES = 2_000;
 export const MAX_TEXT_CHARS = 50_000;
 export const MAX_KEY_IMAGES = 24;

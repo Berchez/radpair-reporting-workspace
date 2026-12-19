@@ -1,5 +1,4 @@
 import { config as loadEnv } from 'dotenv';
-import { pathToFileURL } from 'node:url';
 import type {
   Modality,
   PatientSex,
@@ -7,7 +6,7 @@ import type {
   ReportStatus,
   StudyLaterality,
 } from '@/lib/types';
-import { closeDb, getDb, type AppDatabase } from './index';
+import { getDb, type AppDatabase } from './index';
 import { reports, studies, studyImages } from './schema';
 
 loadEnv({ path: '.env.local' });
@@ -677,20 +676,4 @@ export async function seedDatabase(db: AppDatabase = getDb()): Promise<void> {
       })
       .onConflictDoNothing({ target: reports.studyId });
   }
-}
-
-const isEntryPoint =
-  process.argv[1] !== undefined &&
-  import.meta.url === pathToFileURL(process.argv[1]).href;
-
-if (isEntryPoint) {
-  seedDatabase()
-    .then(() => {
-      console.log(`Seeded ${SEED_STUDIES.length} synthetic radiology studies.`);
-    })
-    .catch((err) => {
-      console.error('Database seed failed:', err);
-      process.exitCode = 1;
-    })
-    .finally(() => closeDb());
 }

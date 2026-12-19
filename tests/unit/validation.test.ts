@@ -88,6 +88,57 @@ describe('parseSafeJsonRequest', () => {
     }
   });
 
+  it('accepts valid 2-level nested lists with formatted text marks within MAX_JSON_DEPTH', async () => {
+    const nestedListDoc: ReportDocument = {
+      type: 'doc',
+      content: [
+        {
+          type: 'bulletList',
+          content: [
+            {
+              type: 'listItem',
+              content: [
+                {
+                  type: 'paragraph',
+                  content: [{ type: 'text', text: 'Primary finding' }],
+                },
+                {
+                  type: 'orderedList',
+                  content: [
+                    {
+                      type: 'listItem',
+                      content: [
+                        {
+                          type: 'paragraph',
+                          content: [
+                            {
+                              type: 'text',
+                              text: 'Nested detail',
+                              marks: [{ type: 'bold' }, { type: 'italic' }],
+                            },
+                          ],
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+
+    const req = makeJsonRequest(
+      JSON.stringify({ expectedVersion: 2, content: nestedListDoc }),
+    );
+    const safe = await parseSafeJsonRequest(req);
+    expect(safe.ok).toBe(true);
+    if (safe.ok) {
+      expect(patchReportBodySchema.safeParse(safe.data).success).toBe(true);
+    }
+  });
+
   it('rejects non-JSON content types with 415', async () => {
     const req = makeJsonRequest('{"a":1}', 'text/plain');
     const result = await parseSafeJsonRequest(req);

@@ -240,7 +240,7 @@ export async function saveReportDraft(
   const db = getDb();
 
   const [existing] = await db
-    .select({ id: reports.id, status: reports.status })
+    .select()
     .from(reports)
     .where(eq(reports.studyId, studyId))
     .limit(1);
@@ -251,6 +251,16 @@ export async function saveReportDraft(
       status: 404,
       code: 'STUDY_NOT_FOUND',
       message: `Study "${studyId}" was not found.`,
+    };
+  }
+
+  if (existing.status === 'signed') {
+    return {
+      ok: false,
+      status: 409,
+      code: 'REPORT_SIGNED',
+      message: 'Signed reports are read-only and cannot be modified.',
+      latestReport: serializeReport(existing),
     };
   }
 

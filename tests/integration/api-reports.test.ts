@@ -311,17 +311,40 @@ describe('Radiology Reporting API (PostgreSQL integration)', () => {
     expect(signedBody.report.version).toBe(3);
     expect(signedBody.report.signedAt).toBeTruthy();
 
-    // Server refuses any subsequent PATCH on signed report with 409 REPORT_SIGNED
+    // Server refuses any subsequent PATCH on signed report with 409 REPORT_SIGNED (even with foreign imageId)
     const mutateSignedRes = await patchReport(
       makeRequest(
         `http://localhost:3000/api/studies/${TEST_STUDY_ID}/report`,
         'PATCH',
-        JSON.stringify({ expectedVersion: 3, content: UPDATED_DOC }),
+        JSON.stringify({
+          expectedVersion: 3,
+          content: {
+            type: 'doc',
+            content: [
+              {
+                type: 'keyImage',
+                attrs: { imageId: 'img-01-1', caption: 'Foreign on signed' },
+              },
+            ],
+          },
+        }),
       ),
       { params: Promise.resolve({ id: TEST_STUDY_ID }) },
     );
     expect(mutateSignedRes.status).toBe(409);
     expect((await mutateSignedRes.json()).error.code).toBe('REPORT_SIGNED');
+
+    // Adversarial deeply nested payload on POST /sign returns 400 (never 500)
+    const deepSignRes = await signReport(
+      makeRequest(
+        `http://localhost:3000/api/studies/${TEST_STUDY_ID}/report/sign`,
+        'POST',
+        '{"a":'.repeat(100) + '1' + '}'.repeat(100),
+      ),
+      { params: Promise.resolve({ id: TEST_STUDY_ID }) },
+    );
+    expect(deepSignRes.status).toBe(400);
+    expect((await deepSignRes.json()).error.code).toBe('NESTING_DEPTH_EXCEEDED');
 
     // Server refuses re-signing an already signed seeded report
     const resignRes = await signReport(
