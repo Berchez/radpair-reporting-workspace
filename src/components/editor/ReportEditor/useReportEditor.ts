@@ -85,6 +85,7 @@ export function useReportEditor({
         horizontalRule: false,
         link: false,
         strike: false,
+        trailingNode: false,
         heading: {
           levels: [2, 3],
         },
@@ -187,7 +188,10 @@ export function useReportEditor({
         ? TextSelection.atEnd(editor.state.doc)
         : TextSelection.near(editor.state.doc.resolve(target));
 
-    editor.view.dispatch(editor.state.tr.setSelection(selection));
+    const tr = editor.state.tr
+      .setSelection(selection)
+      .setMeta('addToHistory', false);
+    editor.view.dispatch(tr);
     editor.view.dom.focus({ preventScroll: true });
   }, [editor, readOnly]);
 
@@ -197,6 +201,52 @@ export function useReportEditor({
     lastAppliedSyncKeyRef.current = syncKey;
     editor.commands.setContent(initialContent, { emitUpdate: false });
   }, [editor, initialContent, syncKey]);
+
+  const insertKeyImageAtPosition = useCallback(
+    (insertPos: number, image: StudyImage) => {
+      if (!editor || !editor.isEditable) return;
+
+      const { state } = editor;
+      const nextNode =
+        insertPos < state.doc.content.size
+          ? state.doc.resolve(insertPos).nodeAfter
+          : null;
+      const hasEmptyParagraphAfter =
+        nextNode?.type.name === 'paragraph' && nextNode.content.size === 0;
+
+      const nodesToInsert = hasEmptyParagraphAfter
+        ? {
+            type: 'keyImage',
+            attrs: { imageId: image.id, caption: image.defaultCaption },
+          }
+        : [
+            {
+              type: 'keyImage',
+              attrs: { imageId: image.id, caption: image.defaultCaption },
+            },
+            { type: 'paragraph' },
+          ];
+
+      editor
+        .chain()
+        .focus()
+        .insertContentAt(insertPos, nodesToInsert)
+        .command(({ tr, dispatch }) => {
+          // Place a TextSelection inside the paragraph right after the inserted keyImage
+          // so continuing to type or pressing Backspace never deletes the newly placed image.
+          const afterImagePos = insertPos + 1;
+          if (afterImagePos < tr.doc.content.size) {
+            tr.setSelection(
+              TextSelection.near(tr.doc.resolve(afterImagePos), 1),
+            );
+            if (dispatch) dispatch(tr);
+          }
+          return true;
+        })
+        .run();
+    },
+    [editor],
+  );
 
   const insertKeyImageAtCursor = useCallback(
     (image: StudyImage) => {
@@ -221,24 +271,9 @@ export function useReportEditor({
             ? $to.after(1)
             : state.doc.content.size;
 
-      const needsTrailingParagraph =
-        !isInEmptyParagraph && insertPos >= state.doc.content.size;
-      const nodesToInsert = needsTrailingParagraph
-        ? [
-            {
-              type: 'keyImage',
-              attrs: { imageId: image.id, caption: image.defaultCaption },
-            },
-            { type: 'paragraph' },
-          ]
-        : {
-            type: 'keyImage',
-            attrs: { imageId: image.id, caption: image.defaultCaption },
-          };
-
-      editor.chain().focus().insertContentAt(insertPos, nodesToInsert).run();
+      insertKeyImageAtPosition(insertPos, image);
     },
-    [editor],
+    [editor, insertKeyImageAtPosition],
   );
 
   const handleDragOver = useCallback(
@@ -284,23 +319,9 @@ export function useReportEditor({
         insertPos = resolved.depth >= 1 ? resolved.after(1) : resolved.pos;
       }
 
-      const needsTrailingParagraph = insertPos >= editor.state.doc.content.size;
-      const nodesToInsert = needsTrailingParagraph
-        ? [
-            {
-              type: 'keyImage',
-              attrs: { imageId: matched.id, caption: matched.defaultCaption },
-            },
-            { type: 'paragraph' },
-          ]
-        : {
-            type: 'keyImage',
-            attrs: { imageId: matched.id, caption: matched.defaultCaption },
-          };
-
-      editor.chain().focus().insertContentAt(insertPos, nodesToInsert).run();
+      insertKeyImageAtPosition(insertPos, matched);
     },
-    [editor, readOnly],
+    [editor, insertKeyImageAtPosition, readOnly],
   );
 
   return {
