@@ -1,0 +1,336 @@
+'use client';
+
+import Link from 'next/link';
+import {
+  AlertCircle,
+  ArrowLeft,
+  FileCheck2,
+  RefreshCw,
+} from 'lucide-react';
+import { KeyImagePickerModal } from '@/components/editor/KeyImagePickerModal';
+import { ReportEditor } from '@/components/editor/ReportEditor';
+import { ConflictBanner } from '@/components/workspace/ConflictBanner';
+import { FilmRail } from '@/components/workspace/FilmRail';
+import { ImageLightbox } from '@/components/workspace/ImageLightbox';
+import { LateralityPopover } from '@/components/workspace/LateralityPopover';
+import { ShortcutsModal } from '@/components/workspace/ShortcutsModal';
+import { SignDialog } from '@/components/workspace/SignDialog';
+import {
+  WorkspaceHeader,
+  formatSignedDateTime,
+} from '@/components/workspace/WorkspaceHeader';
+import { useReportWorkspace } from './useReportWorkspace';
+
+export interface ReportWorkspaceProps {
+  studyId: string;
+}
+
+export function ReportWorkspace({ studyId }: ReportWorkspaceProps) {
+  const {
+    editorRef,
+    study,
+    images,
+    report,
+    localContent,
+    editorSyncKey,
+    isLoading,
+    loadError,
+    saveStatus,
+    saveError,
+    conflictReport,
+    isResolvingConflict,
+    isSignDialogOpen,
+    isSigning,
+    signError,
+    lightboxIndex,
+    isKeyImagePickerOpen,
+    showLateralityPopover,
+    showShortcutsModal,
+    narrowRibbonCollapsed,
+    mobileTab,
+    placedImageIds,
+    lateralityIssues,
+    setLightboxIndex,
+    setIsKeyImagePickerOpen,
+    setShowLateralityPopover,
+    setShowShortcutsModal,
+    setNarrowRibbonCollapsed,
+    setMobileTab,
+    setIsSignDialogOpen,
+    handleEditorChange,
+    handleRetrySave,
+    handleLoadLatest,
+    handleOverwriteWithDraft,
+    handleBackToWorklist,
+    handleRequestSign,
+    handleConfirmSign,
+    handleInsertImage,
+    handleInspectImageById,
+    handleRetryLoad,
+  } = useReportWorkspace(studyId);
+
+  if (isLoading) {
+    return (
+      <div className="flex min-h-screen flex-col bg-[var(--surface-canvas)]">
+        <div className="h-13 border-b border-[var(--border-subtle)] bg-white px-4 py-3">
+          <div className="h-6 w-64 animate-pulse rounded bg-[var(--surface-canvas)]" />
+        </div>
+        <div className="flex flex-1">
+          <div className="hidden w-[296px] bg-[var(--surface-pacs)] p-4 lg:block">
+            <div className="space-y-3">
+              <div className="h-40 animate-pulse rounded bg-[var(--surface-film)]" />
+              <div className="h-40 animate-pulse rounded bg-[var(--surface-film)]" />
+            </div>
+          </div>
+          <div className="flex-1 p-8">
+            <div className="mx-auto h-96 max-w-[760px] animate-pulse rounded border border-[var(--border-subtle)] bg-white" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (loadError || !study || !report || !localContent) {
+    return (
+      <main className="mx-auto flex min-h-screen max-w-xl flex-col items-start justify-center px-6">
+        <div className="w-full rounded-md border border-[var(--border-subtle)] bg-white p-6">
+          <p className="text-sm font-semibold text-[var(--ink-primary)]">
+            Unable to open study
+          </p>
+          <p className="mt-1.5 text-xs text-[var(--ink-secondary)]">
+            {loadError ?? 'The requested study could not be loaded.'}
+          </p>
+          <div className="mt-4 flex items-center gap-2">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 rounded border border-[var(--border-strong)] bg-white px-3 py-1.5 text-xs font-medium text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              Back to worklist
+            </Link>
+            <button
+              type="button"
+              onClick={handleRetryLoad}
+              className="inline-flex items-center gap-1.5 rounded bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-medium text-white hover:bg-[var(--accent-primary-hover)]"
+            >
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              Retry
+            </button>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  const isSigned = report.status === 'signed';
+
+  return (
+    <div className="flex h-screen flex-col overflow-hidden bg-[var(--surface-canvas)]">
+      <WorkspaceHeader
+        study={study}
+        reportStatus={report.status}
+        saveStatus={saveStatus}
+        lastSavedAt={report.updatedAt}
+        lateralityIssues={lateralityIssues}
+        showLateralityPopover={showLateralityPopover}
+        isSigning={isSigning}
+        canSign={!isSigned && conflictReport === null}
+        onBackToWorklist={() => void handleBackToWorklist()}
+        onToggleLaterality={() => setShowLateralityPopover((open) => !open)}
+        onOpenShortcuts={() => setShowShortcutsModal(true)}
+        onRequestSign={handleRequestSign}
+      />
+
+      {/* Mobile (<640px) clean segmented switcher */}
+      <div
+        role="tablist"
+        aria-label="Workspace view"
+        className="grid grid-cols-2 border-b border-[var(--border-subtle)] bg-white sm:hidden"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobileTab === 'report'}
+          onClick={() => setMobileTab('report')}
+          className={`py-2 text-xs font-medium transition-colors ${
+            mobileTab === 'report'
+              ? 'border-b-2 border-[var(--accent-primary)] text-[var(--accent-primary)]'
+              : 'text-[var(--ink-secondary)]'
+          }`}
+        >
+          Report
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobileTab === 'images'}
+          onClick={() => setMobileTab('images')}
+          className={`py-2 text-xs font-medium transition-colors ${
+            mobileTab === 'images'
+              ? 'border-b-2 border-[var(--accent-primary)] text-[var(--accent-primary)]'
+              : 'text-[var(--ink-secondary)]'
+          }`}
+        >
+          Images ({images.length})
+        </button>
+      </div>
+
+      {/* Narrow split-screen (640px - 1023px) docked horizontal dark filmstrip */}
+      <div className="hidden sm:block lg:hidden">
+        <FilmRail
+          mode="narrow-ribbon"
+          images={images}
+          placedImageIds={placedImageIds}
+          readOnly={isSigned}
+          collapsed={narrowRibbonCollapsed}
+          onToggleCollapse={() => setNarrowRibbonCollapsed((c) => !c)}
+          onInspectImage={setLightboxIndex}
+          onInsertImage={handleInsertImage}
+        />
+      </div>
+
+      {/* Main workspace split */}
+      <div className="flex min-h-0 flex-1 overflow-hidden">
+        {/* Desktop (>= 1024px) calibrated dark diagnostic left rail */}
+        <div className="hidden h-full lg:flex">
+          <FilmRail
+            mode="desktop-rail"
+            images={images}
+            placedImageIds={placedImageIds}
+            readOnly={isSigned}
+            onInspectImage={setLightboxIndex}
+            onInsertImage={handleInsertImage}
+          />
+        </div>
+
+        {/* Mobile Images view (< 640px) */}
+        {mobileTab === 'images' ? (
+          <div className="flex flex-1 overflow-y-auto sm:hidden">
+            <FilmRail
+              mode="mobile-grid"
+              images={images}
+              placedImageIds={placedImageIds}
+              readOnly={isSigned}
+              onInspectImage={setLightboxIndex}
+              onInsertImage={handleInsertImage}
+            />
+          </div>
+        ) : null}
+
+        {/* Clinical reporting column */}
+        <main
+          className={`min-w-0 flex-1 flex-col overflow-hidden ${
+            mobileTab === 'images' ? 'hidden sm:flex' : 'flex'
+          }`}
+        >
+          {/* Signed read-only clinical confirmation strip */}
+          {isSigned ? (
+            <div
+              data-signed-banner=""
+              className="border-b border-[var(--status-signed-border)] bg-[var(--status-signed-bg)] px-4 py-2.5 sm:px-6"
+            >
+              <div className="mx-auto flex max-w-[760px] items-center gap-2 text-xs font-medium text-[var(--status-signed)]">
+                <FileCheck2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>
+                  Signed on {formatSignedDateTime(report.signedAt)} — finalized
+                  read-only clinical record.
+                </span>
+              </div>
+            </div>
+          ) : null}
+
+          {/* Multi-tab conflict banner */}
+          {conflictReport ? (
+            <ConflictBanner
+              localContent={localContent}
+              latestReport={conflictReport}
+              isResolving={isResolvingConflict}
+              errorMessage={saveError}
+              onLoadLatest={handleLoadLatest}
+              onOverwriteWithDraft={() => void handleOverwriteWithDraft()}
+            />
+          ) : null}
+
+          {/* Actionable failed-save banner preserving local text */}
+          {saveError && !conflictReport ? (
+            <div
+              role="alert"
+              data-save-error-banner=""
+              className="border-b border-[var(--signal-danger-border)] bg-[var(--signal-danger-bg)] px-4 py-2.5 sm:px-6"
+            >
+              <div className="mx-auto flex max-w-[760px] flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs text-[var(--signal-danger)]">
+                  <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>
+                    <strong className="font-semibold">Failed to save.</strong>{' '}
+                    {saveError}
+                    {saveError.toLowerCase().includes('draft is preserved')
+                      ? ''
+                      : ' Your draft is preserved in the editor.'}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleRetrySave}
+                  className="inline-flex items-center gap-1 rounded border border-[var(--signal-danger-border)] bg-white px-2.5 py-1 text-xs font-medium text-[var(--signal-danger)] hover:bg-[#fee2e2]"
+                >
+                  <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                  Retry save
+                </button>
+              </div>
+            </div>
+          ) : null}
+
+          {/* Laterality check details panel */}
+          <LateralityPopover
+            isOpen={showLateralityPopover}
+            issues={lateralityIssues}
+            onClose={() => setShowLateralityPopover(false)}
+          />
+
+          <ReportEditor
+            ref={editorRef}
+            initialContent={localContent}
+            syncKey={editorSyncKey}
+            images={images}
+            readOnly={isSigned}
+            onChange={handleEditorChange}
+            onInspectImageById={handleInspectImageById}
+            onOpenKeyImagePicker={() => setIsKeyImagePickerOpen(true)}
+          />
+        </main>
+      </div>
+
+      <ImageLightbox
+        images={images}
+        activeIndex={lightboxIndex}
+        readOnly={isSigned}
+        onChangeIndex={setLightboxIndex}
+        onClose={() => setLightboxIndex(null)}
+        onInsertImage={handleInsertImage}
+      />
+
+      <KeyImagePickerModal
+        isOpen={isKeyImagePickerOpen}
+        images={images}
+        onSelect={handleInsertImage}
+        onClose={() => setIsKeyImagePickerOpen(false)}
+      />
+
+      <SignDialog
+        isOpen={isSignDialogOpen}
+        study={study}
+        lateralityIssues={lateralityIssues}
+        isSigning={isSigning}
+        errorMessage={signError}
+        onClose={() => setIsSignDialogOpen(false)}
+        onConfirmSign={() => void handleConfirmSign()}
+      />
+
+      <ShortcutsModal
+        isOpen={showShortcutsModal}
+        onClose={() => setShowShortcutsModal(false)}
+      />
+    </div>
+  );
+}
