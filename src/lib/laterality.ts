@@ -6,15 +6,21 @@ import type {
 
 type Side = 'left' | 'right';
 
+interface SectionBlockLine {
+  text: string;
+  blockIndex: number;
+}
+
 interface SectionEntry {
   section: string;
-  text: string;
+  lines: SectionBlockLine[];
 }
 
 interface KeyImageCaptionEntry {
   index: number;
   imageId: string;
   caption: string;
+  blockIndex: number;
 }
 
 const COMPARISON_OR_BILATERAL_PATTERN =
@@ -22,7 +28,7 @@ const COMPARISON_OR_BILATERAL_PATTERN =
 
 function isNegatedOrNormalMention(clause: string, side: Side): boolean {
   const negatedPattern = new RegExp(
-    `\\b(?:no|without|normal|unremarkable|intact|clear|absent|negative\\s+for)\\s+(?:acute\\s+|significant\\s+|evidence\\s+of\\s+)?(?:the\\s+)?${side}\\b`,
+    `\\b(?:no|without|normal|unremarkable|intact|clear|absent|negative\\s+for)\\s+(?:acute\\s+|significant\\s+|evidence\\s+of\\s+)?(?:the\\s+)?${side}(?:-sided)?\\b`,
     'i',
   );
   return negatedPattern.test(clause);
@@ -40,7 +46,9 @@ function collectBlockText(
 ): string {
   if (!nodes) return '';
   return nodes
-    .map((n) => (n.type === 'text' ? (n.text ?? '') : n.type === 'hardBreak' ? ' ' : ''))
+    .map((n) =>
+      n.type === 'text' ? (n.text ?? '') : n.type === 'hardBreak' ? ' ' : '',
+    )
     .join('')
     .trim();
 }
@@ -54,23 +62,27 @@ function extractSectionsAndCaptions(doc: ReportDocument): {
   let currentSection = 'Report';
   let keyImageCounter = 0;
 
-  const appendToSection = (section: string, text: string) => {
+  const appendToSection = (
+    section: string,
+    text: string,
+    blockIndex: number,
+  ) => {
     if (!text) return;
     const existing = sections.find((entry) => entry.section === section);
     if (existing) {
-      existing.text = `${existing.text}\n${text}`;
+      existing.lines.push({ text, blockIndex });
     } else {
-      sections.push({ section, text });
+      sections.push({ section, lines: [{ text, blockIndex }] });
     }
   };
 
-  for (const block of doc.content) {
+  doc.content.forEach((block, blockIndex) => {
     if (block.type === 'heading') {
       const heading = collectBlockText(block.content);
       if (heading) {
         currentSection = heading;
       }
-      continue;
+      return;
     }
 
     if (block.type === 'keyImage') {
@@ -80,21 +92,26 @@ function extractSectionsAndCaptions(doc: ReportDocument): {
           index: keyImageCounter,
           imageId: block.attrs.imageId,
           caption: block.attrs.caption.trim(),
+          blockIndex,
         });
       }
-      continue;
+      return;
     }
 
     if (block.type === 'paragraph') {
-      appendToSection(currentSection, collectBlockText(block.content));
-      continue;
+      appendToSection(currentSection, collectBlockText(block.content), blockIndex);
+      return;
     }
 
     if (block.type === 'bulletList' || block.type === 'orderedList') {
       for (const item of block.content) {
         for (const child of item.content) {
           if (child.type === 'paragraph') {
-            appendToSection(currentSection, collectBlockText(child.content));
+            appendToSection(
+              currentSection,
+              collectBlockText(child.content),
+              blockIndex,
+            );
           } else if (
             child.type === 'bulletList' ||
             child.type === 'orderedList'
@@ -104,6 +121,7 @@ function extractSectionsAndCaptions(doc: ReportDocument): {
                 appendToSection(
                   currentSection,
                   collectBlockText(nestedParagraph.content),
+                  blockIndex,
                 );
               }
             }
@@ -111,35 +129,45 @@ function extractSectionsAndCaptions(doc: ReportDocument): {
         }
       }
     }
-  }
+  });
 
   return { sections, captions };
 }
 
-function findPositiveSides(text: string): {
-  leftClauses: string[];
-  rightClauses: string[];
+interface SideMatch {
+  clause: string;
+  blockIndex: number;
+}
+
+function findPositiveSidesInLines(lines: SectionBlockLine[]): {
+  leftClauses: SideMatch[];
+  rightClauses: SideMatch[];
   hasBilateral: boolean;
 } {
-  const leftClauses: string[] = [];
-  const rightClauses: string[] = [];
+  const leftClauses: SideMatch[] = [];
+  const rightClauses: SideMatch[] = [];
   let hasBilateral = false;
 
-  for (const clause of splitClauses(text)) {
-    if (/\bbilateral(?:ly)?\b/i.test(clause)) {
-      hasBilateral = true;
-    }
-    if (COMPARISON_OR_BILATERAL_PATTERN.test(clause)) {
-      continue;
-    }
-    if (/\bleft\b/i.test(clause) && !isNegatedOrNormalMention(clause, 'left')) {
-      leftClauses.push(clause);
-    }
-    if (
-      /\bright\b/i.test(clause) &&
-      !isNegatedOrNormalMention(clause, 'right')
-    ) {
-      rightClauses.push(clause);
+  for (const line of lines) {
+    for (const clause of splitClauses(line.text)) {
+      if (/\bbilateral(?:ly)?\b/i.test(clause)) {
+        hasBilateral = true;
+      }
+      if (COMPARISON_OR_BILATERAL_PATTERN.test(clause)) {
+        continue;
+      }
+      if (
+        /\bleft(?:-sided)?\b/i.test(clause) &&
+        !isNegatedOrNormalMention(clause, 'left')
+      ) {
+        leftClauses.push({ clause, blockIndex: line.blockIndex });
+      }
+      if (
+        /\bright(?:-sided)?\b/i.test(clause) &&
+        !isNegatedOrNormalMention(clause, 'right')
+      ) {
+        rightClauses.push({ clause, blockIndex: line.blockIndex });
+      }
     }
   }
 
@@ -184,27 +212,31 @@ export function checkLaterality(
 
     for (const entry of sections) {
       if (isIndicationSection(entry.section)) continue;
-      const sides = findPositiveSides(entry.text);
+      const sides = findPositiveSidesInLines(entry.lines);
       const oppositeClauses =
         oppositeSide === 'left' ? sides.leftClauses : sides.rightClauses;
 
       if (oppositeClauses.length > 0) {
-        const excerpt = truncateExcerpt(oppositeClauses[0]!);
+        const first = oppositeClauses[0]!;
+        const excerpt = truncateExcerpt(first.clause);
         issues.push({
           id: `study-mismatch-${entry.section.toLowerCase().replace(/\s+/g, '-')}`,
           kind: 'study_mismatch',
           severity: 'warning',
           title: `Possible laterality mismatch in ${entry.section}`,
-          detail: `Study is ${study.bodyPart} (${expectedSide}), but ${entry.section} mentions "${oppositeSide}": "${excerpt}"`,
+          detail: `Study is ${study.bodyPart} (${expectedSide}), but ${entry.section} mentions "${oppositeSide}": "${excerpt}". Please confirm this is intended.`,
           section: entry.section,
           matchedTerm: oppositeSide,
           expectedSide,
+          blockIndex: first.blockIndex,
         });
       }
     }
 
     for (const item of captions) {
-      const sides = findPositiveSides(item.caption);
+      const sides = findPositiveSidesInLines([
+        { text: item.caption, blockIndex: item.blockIndex },
+      ]);
       const oppositeClauses =
         oppositeSide === 'left' ? sides.leftClauses : sides.rightClauses;
 
@@ -214,10 +246,12 @@ export function checkLaterality(
           kind: 'caption_mismatch',
           severity: 'warning',
           title: `Key image #${item.index} caption mentions "${oppositeSide}"`,
-          detail: `Study is ${study.bodyPart} (${expectedSide}), but caption reads: "${truncateExcerpt(item.caption)}"`,
+          detail: `Study is ${study.bodyPart} (${expectedSide}), but caption reads: "${truncateExcerpt(item.caption)}". Please confirm this is intended.`,
           section: `Key image #${item.index}`,
           matchedTerm: oppositeSide,
           expectedSide,
+          blockIndex: item.blockIndex,
+          imageId: item.imageId,
         });
       }
     }
@@ -234,8 +268,8 @@ export function checkLaterality(
   );
 
   if (findingsEntry && impressionEntry) {
-    const findingsSides = findPositiveSides(findingsEntry.text);
-    const impressionSides = findPositiveSides(impressionEntry.text);
+    const findingsSides = findPositiveSidesInLines(findingsEntry.lines);
+    const impressionSides = findPositiveSidesInLines(impressionEntry.lines);
 
     if (!findingsSides.hasBilateral && !impressionSides.hasBilateral) {
       const findingsOnlyRight =
@@ -253,26 +287,30 @@ export function checkLaterality(
         impressionSides.leftClauses.length === 0;
 
       if (findingsOnlyRight && impressionOnlyLeft) {
+        const impMatch = impressionSides.leftClauses[0]!;
         issues.push({
           id: 'section-contradiction-right-left',
           kind: 'section_contradiction',
           severity: 'warning',
           title: 'Findings and Impression disagree on side',
-          detail: `Findings reference "right" ("${truncateExcerpt(findingsSides.rightClauses[0]!)}") while Impression references "left" ("${truncateExcerpt(impressionSides.leftClauses[0]!)}")`,
+          detail: `Findings reference "right" ("${truncateExcerpt(findingsSides.rightClauses[0]!.clause)}") while Impression references "left" ("${truncateExcerpt(impMatch.clause)}"). Please confirm this is intended.`,
           section: impressionEntry.section,
           matchedTerm: 'left',
           expectedSide: 'right',
+          blockIndex: impMatch.blockIndex,
         });
       } else if (findingsOnlyLeft && impressionOnlyRight) {
+        const impMatch = impressionSides.rightClauses[0]!;
         issues.push({
           id: 'section-contradiction-left-right',
           kind: 'section_contradiction',
           severity: 'warning',
           title: 'Findings and Impression disagree on side',
-          detail: `Findings reference "left" ("${truncateExcerpt(findingsSides.leftClauses[0]!)}") while Impression references "right" ("${truncateExcerpt(impressionSides.rightClauses[0]!)}")`,
+          detail: `Findings reference "left" ("${truncateExcerpt(findingsSides.leftClauses[0]!.clause)}") while Impression references "right" ("${truncateExcerpt(impMatch.clause)}"). Please confirm this is intended.`,
           section: impressionEntry.section,
           matchedTerm: 'right',
           expectedSide: 'left',
+          blockIndex: impMatch.blockIndex,
         });
       }
     }

@@ -159,4 +159,29 @@ export interface LateralityIssue {
   section: string;
   matchedTerm: string;
   expectedSide: 'left' | 'right';
+  blockIndex?: number;
+  imageId?: string;
+}
+
+export type ClinicalCheckCategory =
+  | 'laterality'
+  | 'anatomy'
+  | 'sex_anatomy'
+  | 'modality_contrast'
+  | 'negation_contradiction'
+  | 'completeness';
+
+export type ClinicalCheckSeverity = 'verify' | 'note';
+
+export interface ClinicalCheckIssue {
+  id: string;
+  signature: string;
+  category: ClinicalCheckCategory;
+  severity: ClinicalCheckSeverity;
+  title: string;
+  detail: string;
+  section: string;
+  matchedTerm: string;
+  blockIndex: number;
+  imageId?: string;
 }
