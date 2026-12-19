@@ -13,6 +13,10 @@ import {
   getConflictHeadline,
 } from '@/components/workspace/ConflictBanner/conflictBanner.utils';
 import {
+  getClinicalCategoryLabel,
+  partitionClinicalChecks,
+} from '@/components/workspace/LateralityPopover';
+import {
   findInitialCursorPos,
   normalizeTipTapDocument,
 } from '@/components/editor/ReportEditor/reportEditor.utils';
@@ -266,5 +270,45 @@ describe('component pure utility modules', () => {
       updatedAt: '2026-12-19T11:00:00Z',
     });
     expect(staleIgnored.find((s) => s.id === 'study-02')?.reportStatus).toBe('signed');
+  });
+
+  it('partitions clinical checks into active verify, review notes, and confirmed items', () => {
+    const sampleChecks = [
+      {
+        id: 'anatomy-findings-knee',
+        signature: 'sig-1',
+        category: 'anatomy' as const,
+        severity: 'verify' as const,
+        title: 'Verify anatomy in Findings',
+        detail: 'Study is Brain, but Findings mention knee.',
+        section: 'Findings',
+        matchedTerm: 'knee',
+        blockIndex: 3,
+      },
+      {
+        id: 'empty-impression',
+        signature: 'sig-2',
+        category: 'completeness' as const,
+        severity: 'note' as const,
+        title: 'Impression section is empty',
+        detail: 'Consider adding a conclusion.',
+        section: 'Impression',
+        matchedTerm: 'Impression',
+        blockIndex: 4,
+      },
+    ];
+
+    expect(getClinicalCategoryLabel('anatomy')).toBe('Anatomy');
+    expect(getClinicalCategoryLabel('sex_anatomy')).toBe('Patient anatomy');
+
+    const unconfirmed = partitionClinicalChecks(sampleChecks, new Set());
+    expect(unconfirmed.activeVerify).toHaveLength(1);
+    expect(unconfirmed.activeNotes).toHaveLength(1);
+    expect(unconfirmed.confirmed).toHaveLength(0);
+
+    const confirmed = partitionClinicalChecks(sampleChecks, new Set(['sig-1']));
+    expect(confirmed.activeVerify).toHaveLength(0);
+    expect(confirmed.activeNotes).toHaveLength(1);
+    expect(confirmed.confirmed).toHaveLength(1);
   });
 });

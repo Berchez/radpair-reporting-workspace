@@ -2,7 +2,7 @@
 
 **Live app:** https://radpair-reporting-workspace.vercel.app
 
-A clinical radiology reporting workspace built with Next.js (App Router, TypeScript strict), React 19, TipTap (ProseMirror), Drizzle ORM, and PostgreSQL (Neon in production, Docker locally). Includes a keyboard-navigable study worklist, rich-text report editor with inline key images, trustworthy autosave with multi-tab conflict protection, server-enforced immutable signing, and a deterministic zero-LLM laterality checker.
+A clinical radiology reporting workspace built with Next.js (App Router, TypeScript strict), React 19, TipTap (ProseMirror), Drizzle ORM, and PostgreSQL (Neon in production, Docker locally). Includes a keyboard-navigable study worklist, rich-text report editor with inline key images, trustworthy autosave with multi-tab conflict protection, server-enforced immutable signing, and a deterministic zero-LLM clinical verification engine.
 
 ## Running Locally
 
@@ -11,7 +11,7 @@ pnpm install
 pnpm dev:local     # creates .env.local, starts Postgres 16 via Docker, pushes schema, seeds 10 studies, starts http://localhost:3000
 ```
 
-Verification: `pnpm typecheck && pnpm lint && pnpm test` (37 unit + PostgreSQL API tests) and `pnpm build && pnpm test:e2e` (7 Playwright Chromium end-to-end flows). CI runs the full suite on pushes to `main`/`feat/*` and pull requests in `.github/workflows/ci.yml`.
+Verification: `pnpm typecheck && pnpm lint && pnpm test` (46 unit + PostgreSQL API tests) and `pnpm build && pnpm test:e2e` (8 Playwright Chromium end-to-end flows). CI runs the full suite on pushes to `main`/`feat/*` and pull requests in `.github/workflows/ci.yml`.
 
 ## Design Decisions
 
@@ -21,7 +21,7 @@ Verification: `pnpm typecheck && pnpm lint && pnpm test` (37 unit + PostgreSQL A
 - **Two-tab conflict resolution:** Optimistic concurrency in PostgreSQL (`UPDATE reports ... WHERE study_id = $1 AND version = $2 AND status <> 'signed'`) returns `409 Conflict` with `latestReport`, complemented by same-browser `BroadcastChannel` sync. The stale tab preserves its local edits, pauses autosave, and displays an inline banner with `Load latest`, `Keep my draft` (omitted in favor of `Copy my draft` if signed in the other tab), and `Compare` (line- and key-image-level diff).
 - **Narrow window layout:** Grounded in a radiology reading room — calibrated dark PACS film surface (`#12161D`) paired with a `72ch` white document sheet. Desktop (`>=1024px`) uses a `296px` left film rail; split-screen windows (`640–1023px`) dock a collapsible horizontal filmstrip ribbon (`I` shortcut) and a fixed two-tier Status Rail so save state never wraps or vanishes; compact widths (`<640px`) switch cleanly between `Report` and `Images` tabs with a full-screen keyboard-navigable Lightbox.
 - **API & data model:** Three normalized tables (`studies`, `study_images`, `reports` with `jsonb` TipTap AST, `status`, `version`, `signed_at`). REST routes under `/api/studies` enforce `Content-Type` (`415`), streaming `128 KB` limit (`413`), iterative JSON depth `<= 18` & prototype-key checks (`400`), and strict Zod + image-ownership checks (`422`) — never returning `500` on invalid input.
-- **Go further:** (1) Deterministic **Laterality Check** flagging study/findings/impression/caption side contradictions while ignoring clinical negation/contralateral comparison phrases; (2) **Keyboard-first reporting** from worklist to signed report without touching the mouse (`?` shortcut guide); (3) **Operations** (one-command `pnpm dev:local`, Playwright Chromium E2E, GitHub Actions CI).
+- **Go further:** (1) Deterministic **Clinical Verification Checks** (zero LLM) flagging laterality, distant anatomy/body-part, patient-sex anatomy, modality/contrast, Findings↔Impression negation contradictions, and unreplaced placeholders/completeness notes with interactive `Locate` highlighting and per-item `Confirm`/`Undo`; (2) **Keyboard-first reporting** from worklist to signed report without touching the mouse (`?` shortcut guide); (3) **Operations** (one-command `pnpm dev:local`, Playwright Chromium E2E, GitHub Actions CI).
 
 ## Left Out & Next Steps
 

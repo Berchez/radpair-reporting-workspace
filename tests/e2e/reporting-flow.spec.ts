@@ -10,6 +10,7 @@ loadEnv();
 
 const E2E_STUDY_ID = 'study-08';
 const E2E_KEYBOARD_STUDY_ID = 'study-02';
+const E2E_CHECKS_STUDY_ID = 'study-03';
 
 async function resetE2eStudy(studyId: string) {
   const db = getDb();
@@ -29,6 +30,7 @@ async function resetE2eStudy(studyId: string) {
 async function resetAllE2eStudies() {
   await resetE2eStudy(E2E_STUDY_ID);
   await resetE2eStudy(E2E_KEYBOARD_STUDY_ID);
+  await resetE2eStudy(E2E_CHECKS_STUDY_ID);
 }
 
 test.describe('Radiology Reporting Workspace E2E', () => {
@@ -556,6 +558,100 @@ test.describe('Radiology Reporting Workspace E2E', () => {
     } finally {
       await context.close();
       await resetE2eStudy(E2E_STUDY_ID);
+    }
+  });
+
+  test('runs deterministic advisory clinical checks (anatomy, sex, contrast, placeholders) with Locate highlight and Confirm/Undo workflow', async ({
+    page,
+  }) => {
+    await resetE2eStudy(E2E_CHECKS_STUDY_ID);
+    await page.setViewportSize({ width: 1440, height: 900 });
+
+    try {
+      await page.goto(`/studies/${E2E_CHECKS_STUDY_ID}`);
+      const editor = page.locator('.ProseMirror');
+      await expect(editor).toBeVisible();
+
+      // Untouched unread MRI Brain starts completely clean
+      const checksBtn = page
+        .locator('[data-clinical-checks-status]')
+        .first();
+      await expect(checksBtn).toHaveAttribute('data-clinical-checks-status', 'ok');
+      await expect(checksBtn).toContainText('Checks OK');
+
+      // Typing "Right knee, with pain and problems." flags distant anatomy + empty Impression note
+      await page.keyboard.type('Right knee, with pain and problems.');
+      await expect(checksBtn).toHaveAttribute(
+        'data-clinical-checks-status',
+        'verify',
+      );
+      await expect(checksBtn).toContainText('Verify: 1');
+
+      await checksBtn.click();
+      const panel = page.locator('[data-clinical-checks-panel]');
+      await expect(panel).toBeVisible();
+      await expect(panel.locator('[data-check-category="anatomy"]')).toContainText(
+        /Verify anatomy in Findings/i,
+      );
+      await expect(panel).toContainText(/Impression section is empty/i);
+
+      // Locate highlights the matching Findings paragraph inside ProseMirror
+      await panel
+        .locator('[data-check-category="anatomy"]')
+        .getByRole('button', { name: 'Locate' })
+        .click();
+      await expect(
+        page.locator('.ProseMirror [data-locate-highlighted="true"]'),
+      ).toContainText('Right knee, with pain and problems.');
+
+      // Confirm acknowledges the warning for this draft -> clears amber Verify badge and SignDialog warning
+      await panel
+        .locator('[data-check-category="anatomy"]')
+        .getByRole('button', { name: 'Confirm' })
+        .click();
+      await expect(checksBtn).toHaveAttribute(
+        'data-clinical-checks-status',
+        'notes',
+      );
+      await expect(panel).toContainText('Confirmed as intended (1)');
+
+      await page.getByRole('button', { name: 'Sign report' }).click();
+      const signDialog = page.getByRole('dialog', {
+        name: 'Confirm report signature',
+      });
+      await expect(signDialog).toBeVisible();
+      await expect(
+        signDialog.getByRole('button', { name: 'Confirm and sign' }),
+      ).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(signDialog).toBeHidden();
+
+      // Undo restores the unconfirmed verify warning
+      await panel
+        .getByRole('button', { name: /Confirmed as intended \(1\)/i })
+        .click();
+      await panel.getByRole('button', { name: 'Undo' }).click();
+      await expect(checksBtn).toHaveAttribute(
+        'data-clinical-checks-status',
+        'verify',
+      );
+
+      // Additional deterministic mismatches (female patient + prostate, without contrast + IV contrast, [TBD])
+      await editor.locator('p').nth(1).click();
+      await page.keyboard.press('End');
+      await page.keyboard.type(
+        ' Mildly enlarged prostate gland. Following IV contrast administration, avidly enhancing focus [TBD].',
+      );
+
+      await expect(panel.locator('[data-check-category="sex_anatomy"]')).toBeVisible();
+      await expect(
+        panel.locator('[data-check-category="modality_contrast"]'),
+      ).toBeVisible();
+      await expect(
+        panel.locator('[data-check-category="completeness"]').first(),
+      ).toContainText('[TBD]');
+    } finally {
+      await resetE2eStudy(E2E_CHECKS_STUDY_ID);
     }
   });
 });
