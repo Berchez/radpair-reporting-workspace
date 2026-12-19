@@ -67,6 +67,7 @@ export function KeyImagePickerModal({
               <li key={image.id}>
                 <button
                   type="button"
+                  data-autofocus={index === 0 ? '' : undefined}
                   onMouseEnter={() => setSelectedIndex(index)}
                   onClick={() => {
                     onSelect(image);

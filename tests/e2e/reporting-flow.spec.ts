@@ -233,9 +233,13 @@ test.describe('Radiology Reporting Workspace E2E', () => {
     await lateralityBtn.click();
     await expect(page.getByText(/Possible laterality mismatch/i)).toBeVisible();
 
-    // Sign E2E_STUDY_ID and confirm UI lock + server-side 409 refusal
+    // Sign E2E_STUDY_ID (ensure at least one key image exists so post-sign lock assertion is self-contained)
     await page.goto(`/studies/${E2E_STUDY_ID}`);
     await expect(page.locator('.ProseMirror')).toBeVisible();
+    if ((await page.locator('[data-key-image-block]').count()) === 0) {
+      await page.locator('[data-insert-image-id="img-08-1"]').click();
+      await expect(page.locator('[data-key-image-block]')).toHaveCount(1);
+    }
     await page.getByRole('button', { name: 'Sign report' }).click();
     await expect(
       page.getByRole('dialog', { name: 'Confirm report signature' }),
@@ -303,5 +307,13 @@ test.describe('Radiology Reporting Workspace E2E', () => {
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
     );
     expect(mobileOverflow).toBe(false);
+
+    // Long signed report (study-06) must scroll vertically so the bottom Impression is reachable
+    await page.setViewportSize({ width: 1280, height: 760 });
+    await page.goto('/studies/study-06');
+    await expect(page.locator('[data-signed-banner]')).toBeVisible();
+    const impressionHeading = page.locator('.ProseMirror h2', { hasText: 'Impression' });
+    await impressionHeading.scrollIntoViewIfNeeded();
+    await expect(impressionHeading).toBeInViewport();
   });
 });

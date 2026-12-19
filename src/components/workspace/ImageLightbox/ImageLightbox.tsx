@@ -34,7 +34,7 @@ export function ImageLightbox(props: ImageLightboxProps) {
       role="dialog"
       aria-modal="true"
       aria-label={`Study image viewer: ${currentImage.seriesLabel}`}
-      className="fixed inset-0 z-50 flex flex-col bg-[#0a0d12]/95 text-[var(--ink-on-pacs)] focus:outline-none"
+      className="fixed inset-0 z-50 flex flex-col bg-[#0a0d12]/98 text-[var(--ink-on-pacs)] focus:outline-none"
       onClick={props.onClose}
     >
       {/* Top viewer bar */}

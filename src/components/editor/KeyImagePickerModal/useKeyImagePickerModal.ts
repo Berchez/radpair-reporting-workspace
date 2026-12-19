@@ -51,6 +51,10 @@ export function useKeyImagePickerModal({
       }
 
       if (event.key === 'Enter') {
+        const target = event.target as HTMLElement | null;
+        if (target?.closest('button[aria-label="Close key image picker"]')) {
+          return;
+        }
         const chosen = images[clampedIndex];
         if (chosen) {
           event.preventDefault();

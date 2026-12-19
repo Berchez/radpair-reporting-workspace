@@ -48,12 +48,13 @@ function ToolbarButton({
   return (
     <button
       type="button"
+      onMouseDown={(event) => event.preventDefault()}
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
       aria-pressed={active}
       title={label}
-      className={`inline-flex h-7 items-center justify-center rounded px-2 text-xs font-medium transition-colors ${
+      className={`inline-flex h-8 min-w-8 items-center justify-center rounded px-2 text-xs font-medium transition-colors sm:h-7 sm:min-w-7 ${
         active
           ? 'bg-[var(--ink-primary)] text-white'
           : 'text-[var(--ink-secondary)] hover:bg-[var(--surface-canvas)] hover:text-[var(--ink-primary)]'
@@ -114,7 +115,7 @@ export const ReportEditor = forwardRef<ReportEditorHandle, ReportEditorProps>(
     );
 
     return (
-      <div className="flex flex-1 flex-col">
+      <div className="flex min-h-0 flex-1 flex-col">
         {/* Sticky clinical formatting bar — completely hidden when signed/read-only */}
         {!readOnly ? (
           <div

@@ -51,6 +51,7 @@ function StatusIndicator({ status }: { status: ReportStatus }) {
 export function WorklistView() {
   const {
     searchInputRef,
+    shortcutsDialogRef,
     counts,
     filteredStudies,
     statusFilter,
@@ -115,14 +116,17 @@ export function WorklistView() {
             >
               {STATUS_TABS.map((tab) => {
                 const selected = statusFilter === tab.key;
+                const count = counts[tab.key];
                 return (
                   <button
                     key={tab.key}
                     type="button"
                     role="tab"
                     aria-selected={selected}
+                    aria-controls="worklist-results-panel"
+                    aria-label={`${tab.label}, ${count} ${count === 1 ? 'study' : 'studies'}`}
                     onClick={() => handleStatusChange(tab.key)}
-                    className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                    className={`inline-flex min-h-8 items-center gap-1.5 rounded px-2.5 py-1.5 text-xs font-medium transition-colors sm:min-h-0 ${
                       selected
                         ? 'bg-[var(--ink-primary)] text-white'
                         : 'text-[var(--ink-secondary)] hover:bg-white hover:text-[var(--ink-primary)]'
@@ -130,11 +134,12 @@ export function WorklistView() {
                   >
                     <span>{tab.label}</span>
                     <span
+                      aria-hidden="true"
                       className={`font-mono text-[11px] tabular-nums ${
                         selected ? 'text-white/75' : 'text-[var(--ink-muted)]'
                       }`}
                     >
-                      {counts[tab.key]}
+                      {count}
                     </span>
                   </button>
                 );
@@ -167,7 +172,7 @@ export function WorklistView() {
               ) : (
                 <kbd
                   aria-hidden="true"
-                  className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 rounded border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-1 font-mono text-[10px] text-[var(--ink-muted)]"
+                  className="pointer-events-none absolute top-1/2 right-2 hidden -translate-y-1/2 rounded border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-1 font-mono text-[10px] text-[var(--ink-muted)] sm:inline-block"
                 >
                   /
                 </kbd>
@@ -176,6 +181,7 @@ export function WorklistView() {
           </div>
 
           {/* Content area */}
+          <div id="worklist-results-panel" role="tabpanel">
           {errorMessage ? (
             <div
               role="alert"
@@ -340,6 +346,7 @@ export function WorklistView() {
               </ul>
             </>
           )}
+          </div>
         </section>
 
         <p className="mt-3 hidden text-xs text-[var(--ink-muted)] sm:block">
@@ -360,7 +367,9 @@ export function WorklistView() {
           onClick={() => setShowShortcuts(false)}
         >
           <div
-            className="w-full max-w-md rounded-md border border-[var(--border-subtle)] bg-white p-5"
+            ref={shortcutsDialogRef}
+            tabIndex={-1}
+            className="w-full max-w-md rounded-md border border-[var(--border-subtle)] bg-white p-5 focus:outline-none"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
@@ -369,9 +378,10 @@ export function WorklistView() {
               </h2>
               <button
                 type="button"
+                data-autofocus=""
                 onClick={() => setShowShortcuts(false)}
                 aria-label="Close shortcuts"
-                className="rounded p-1 text-[var(--ink-muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink-primary)]"
+                className="rounded p-1.5 text-[var(--ink-muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink-primary)]"
               >
                 <X className="h-4 w-4" />
               </button>

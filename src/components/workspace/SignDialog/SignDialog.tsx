@@ -57,8 +57,8 @@ export function SignDialog({
             type="button"
             onClick={onClose}
             disabled={isSigning}
-            aria-label="Cancel signing"
-            className="rounded p-1 text-[var(--ink-muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink-primary)] disabled:opacity-40"
+            aria-label="Close dialog"
+            className="rounded p-1.5 text-[var(--ink-muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink-primary)] disabled:opacity-40"
           >
             <X className="h-4 w-4" />
           </button>
@@ -105,6 +105,7 @@ export function SignDialog({
         <div className="mt-5 flex items-center justify-end gap-2">
           <button
             type="button"
+            data-autofocus=""
             onClick={onClose}
             disabled={isSigning}
             className="rounded border border-[var(--border-strong)] bg-white px-3 py-1.5 text-xs font-medium text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] disabled:opacity-50"
@@ -113,7 +114,6 @@ export function SignDialog({
           </button>
           <button
             type="button"
-            data-autofocus=""
             onClick={onConfirmSign}
             disabled={isSigning}
             className="inline-flex items-center gap-1.5 rounded bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[var(--accent-primary-hover)] disabled:opacity-50"

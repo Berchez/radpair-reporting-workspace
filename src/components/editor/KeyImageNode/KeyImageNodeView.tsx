@@ -1,11 +1,6 @@
 'use client';
 
-import { useCallback, type KeyboardEvent } from 'react';
-import {
-  NodeViewWrapper,
-  useEditorState,
-  type NodeViewProps,
-} from '@tiptap/react';
+import { NodeViewWrapper, type NodeViewProps } from '@tiptap/react';
 import {
   ArrowDown,
   ArrowUp,
@@ -14,72 +9,23 @@ import {
   Trash2,
 } from 'lucide-react';
 import { MAX_CAPTION_CHARS } from '@/lib/validation';
-import { useKeyImageContext } from './KeyImageContext';
-import {
-  getKeyImageBoundaryState,
-  moveKeyImageBlock,
-} from './keyImageNode.utils';
+import { useKeyImageNodeView } from './useKeyImageNodeView';
 
-export function KeyImageNodeView({
-  node,
-  editor,
-  getPos,
-  updateAttributes,
-  deleteNode,
-}: NodeViewProps) {
-  const imageId = String(node.attrs.imageId ?? '');
-  const caption = String(node.attrs.caption ?? '');
-  const { images, readOnly, onInspectImage } = useKeyImageContext();
-  const imageIndex = images.findIndex((img) => img.id === imageId);
-  const image = imageIndex >= 0 ? images[imageIndex] : undefined;
-  const isEditable = !readOnly && editor.isEditable;
-
-  // Recompute move boundaries reactively whenever surrounding document blocks change
-  const boundaries = useEditorState({
-    editor,
-    selector: ({ editor: currentEditor }) => {
-      const pos = typeof getPos === 'function' ? getPos() : undefined;
-      if (typeof pos !== 'number') {
-        return { canMoveUp: false, canMoveDown: false };
-      }
-      return getKeyImageBoundaryState(currentEditor, pos);
-    },
-  });
-
-  const handleMove = useCallback(
-    (direction: 'up' | 'down') => {
-      if (!isEditable) return;
-      const currentPos = typeof getPos === 'function' ? getPos() : undefined;
-      if (typeof currentPos !== 'number') return;
-      moveKeyImageBlock(editor, currentPos, direction);
-    },
-    [editor, getPos, isEditable],
-  );
-
-  const handleDelete = useCallback(() => {
-    if (!isEditable) return;
-    deleteNode();
-  }, [deleteNode, isEditable]);
-
-  const handleCaptionChange = useCallback(
-    (value: string) => {
-      if (!isEditable) return;
-      updateAttributes({ caption: value });
-    },
-    [isEditable, updateAttributes],
-  );
-
-  const handleCaptionKeyDown = useCallback(
-    (event: KeyboardEvent<HTMLInputElement>) => {
-      event.stopPropagation();
-      if (event.key === 'Escape' || event.key === 'Enter') {
-        event.preventDefault();
-        event.currentTarget.blur();
-        editor.commands.focus();
-      }
-    },
-    [editor],
-  );
+export function KeyImageNodeView(props: NodeViewProps) {
+  const {
+    imageId,
+    caption,
+    imagesCount,
+    imageIndex,
+    image,
+    isEditable,
+    boundaries,
+    handleMove,
+    handleDelete,
+    handleCaptionChange,
+    handleCaptionKeyDown,
+    handleInspect,
+  } = useKeyImageNodeView(props);
 
   return (
     <NodeViewWrapper
@@ -103,7 +49,7 @@ export function KeyImageNodeView({
               </span>
             ) : null}
             <span className="font-mono text-[11px] font-medium text-[var(--ink-secondary)] tabular-nums">
-              Key image {imageIndex >= 0 ? `${imageIndex + 1}/${images.length}` : ''}
+              Key image {imageIndex >= 0 ? `${imageIndex + 1}/${imagesCount}` : ''}
             </span>
             {image ? (
               <span className="truncate text-xs text-[var(--ink-muted)]">
@@ -121,7 +67,7 @@ export function KeyImageNodeView({
                   disabled={!boundaries.canMoveUp}
                   aria-label="Move key image up"
                   title="Move up (Alt+Up)"
-                  className="rounded p-1 text-[var(--ink-secondary)] hover:bg-[var(--surface-canvas)] hover:text-[var(--ink-primary)] disabled:cursor-not-allowed disabled:opacity-35"
+                  className="rounded p-1.5 text-[var(--ink-secondary)] hover:bg-[var(--surface-canvas)] hover:text-[var(--ink-primary)] disabled:cursor-not-allowed disabled:opacity-35"
                 >
                   <ArrowUp className="h-3.5 w-3.5" />
                 </button>
@@ -131,7 +77,7 @@ export function KeyImageNodeView({
                   disabled={!boundaries.canMoveDown}
                   aria-label="Move key image down"
                   title="Move down (Alt+Down)"
-                  className="rounded p-1 text-[var(--ink-secondary)] hover:bg-[var(--surface-canvas)] hover:text-[var(--ink-primary)] disabled:cursor-not-allowed disabled:opacity-35"
+                  className="rounded p-1.5 text-[var(--ink-secondary)] hover:bg-[var(--surface-canvas)] hover:text-[var(--ink-primary)] disabled:cursor-not-allowed disabled:opacity-35"
                 >
                   <ArrowDown className="h-3.5 w-3.5" />
                 </button>
@@ -139,10 +85,10 @@ export function KeyImageNodeView({
             ) : null}
             <button
               type="button"
-              onClick={() => onInspectImage(imageId)}
+              onClick={handleInspect}
               aria-label="View enlarged key image"
               title="View larger"
-              className="rounded p-1 text-[var(--ink-secondary)] hover:bg-[var(--surface-canvas)] hover:text-[var(--ink-primary)]"
+              className="rounded p-1.5 text-[var(--ink-secondary)] hover:bg-[var(--surface-canvas)] hover:text-[var(--ink-primary)]"
             >
               <Maximize2 className="h-3.5 w-3.5" />
             </button>
@@ -152,7 +98,7 @@ export function KeyImageNodeView({
                 onClick={handleDelete}
                 aria-label="Remove key image from report"
                 title="Remove from report"
-                className="rounded p-1 text-[var(--ink-secondary)] hover:bg-[var(--signal-danger-bg)] hover:text-[var(--signal-danger)]"
+                className="rounded p-1.5 text-[var(--ink-secondary)] hover:bg-[var(--signal-danger-bg)] hover:text-[var(--signal-danger)]"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
@@ -165,7 +111,7 @@ export function KeyImageNodeView({
           {image ? (
             <button
               type="button"
-              onClick={() => onInspectImage(imageId)}
+              onClick={handleInspect}
               aria-label={`Inspect ${image.seriesLabel}`}
               className="block max-w-full cursor-zoom-in rounded focus-visible:outline-[var(--accent-primary)]"
             >
@@ -199,7 +145,7 @@ export function KeyImageNodeView({
                 onKeyDown={handleCaptionKeyDown}
                 onMouseDown={(event) => event.stopPropagation()}
                 placeholder="Describe the finding shown in this image"
-                className="w-full rounded border border-transparent bg-transparent px-1.5 py-0.5 text-xs text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] hover:border-[var(--border-subtle)] focus:border-[var(--accent-primary)] focus:bg-white focus:outline-none"
+                className="w-full rounded border border-transparent bg-transparent px-1.5 py-1 text-xs text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] hover:border-[var(--border-subtle)] focus:border-[var(--accent-primary)] focus:bg-white focus:outline-none"
               />
             </label>
           ) : (

@@ -46,7 +46,7 @@ export function FilmRail({
             <button
               type="button"
               onClick={onToggleCollapse}
-              className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs text-[var(--ink-on-pacs-muted)] hover:bg-[var(--surface-film)] hover:text-[var(--ink-on-pacs)]"
+              className="inline-flex min-h-6 items-center gap-1 rounded px-2 py-1 text-xs text-[var(--ink-on-pacs-muted)] hover:bg-[var(--surface-film)] hover:text-[var(--ink-on-pacs)]"
               aria-expanded={!collapsed}
             >
               <span>{collapsed ? 'Show' : 'Hide'}</span>
@@ -99,7 +99,7 @@ export function FilmRail({
                       <button
                         type="button"
                         onClick={() => onInspectImage(index)}
-                        className="rounded border border-[var(--border-pacs)] px-1.5 py-0.5 text-[11px] text-[var(--ink-on-pacs-muted)] hover:bg-[var(--surface-film-hover)] hover:text-white"
+                        className="min-h-6 rounded border border-[var(--border-pacs)] px-2 py-1 text-[11px] text-[var(--ink-on-pacs-muted)] hover:bg-[var(--surface-film-hover)] hover:text-white"
                       >
                         View
                       </button>
@@ -107,7 +107,7 @@ export function FilmRail({
                         <button
                           type="button"
                           onClick={() => onInsertImage(image)}
-                          className="inline-flex items-center gap-0.5 rounded bg-[var(--accent-primary)] px-1.5 py-0.5 text-[11px] font-medium text-white hover:bg-[var(--accent-primary-hover)]"
+                          className="inline-flex min-h-6 items-center gap-0.5 rounded bg-[var(--accent-primary)] px-2 py-1 text-[11px] font-medium text-white hover:bg-[var(--accent-primary-hover)]"
                         >
                           <Plus className="h-3 w-3" aria-hidden="true" />
                           Insert

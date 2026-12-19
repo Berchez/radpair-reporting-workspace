@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ApiClientError, fetchStudies } from '@/lib/api-client';
 import type { StudyListItem } from '@/lib/types';
+import { useModalFocusTrap } from '@/lib/use-modal-focus';
 import {
   computeStatusCounts,
   filterStudiesLocally,
@@ -14,6 +15,7 @@ import {
 export function useWorklistView() {
   const router = useRouter();
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const shortcutsDialogRef = useRef<HTMLDivElement>(null);
 
   const [allStudies, setAllStudies] = useState<StudyListItem[]>([]);
   const [statusFilter, setStatusFilter] = useState<WorklistFilterStatus>('all');
@@ -23,6 +25,8 @@ export function useWorklistView() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
+
+  useModalFocusTrap(showShortcuts, shortcutsDialogRef);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -200,6 +204,7 @@ export function useWorklistView() {
 
   return {
     searchInputRef,
+    shortcutsDialogRef,
     counts,
     filteredStudies,
     statusFilter,

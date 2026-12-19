@@ -15,7 +15,7 @@
 
   --ink-primary: #141a24;
   --ink-secondary: #556275;
-  --ink-muted: #6c7a8e;
+  --ink-muted: #576577;
   --ink-on-pacs: #edf1f7;
   --ink-on-pacs-muted: #9aa7ba;
 
@@ -63,10 +63,12 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Visible, disciplined keyboard focus indicator */
-:focus-visible {
-  outline: 2px solid var(--accent-primary);
-  outline-offset: 2px;
+/* Visible, disciplined keyboard focus indicator (layered so Tailwind focus:outline-none works) */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
+  }
 }
 
 /* Clinical TipTap report sheet typography */
