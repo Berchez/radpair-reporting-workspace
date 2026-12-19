@@ -48,6 +48,7 @@ export function useReportWorkspace(studyId: string) {
 
   const [isSignDialogOpen, setIsSignDialogOpen] = useState(false);
   const [isSigning, setIsSigning] = useState(false);
+  const [isNavigatingBack, setIsNavigatingBack] = useState(false);
   const [signError, setSignError] = useState<string | null>(null);
 
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
@@ -96,6 +97,16 @@ export function useReportWorkspace(studyId: string) {
     },
     [studyId],
   );
+
+  // Keep browser tab title specific to the open study for multi-tab workflows
+  useEffect(() => {
+    if (!study) return;
+    const prevTitle = document.title;
+    document.title = `${study.description} — ${study.accessionNumber} | Radiology Reporting`;
+    return () => {
+      document.title = prevTitle;
+    };
+  }, [study]);
 
   // Initial load from backend API
   useEffect(() => {
@@ -396,27 +407,38 @@ export function useReportWorkspace(studyId: string) {
   }, [flushSave]);
 
   const handleBackToWorklist = useCallback(async () => {
-    if (conflictRef.current || isSigningRef.current) {
+    if (conflictRef.current) {
+      const banner = document.querySelector<HTMLElement>('[data-conflict-banner]');
+      banner?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      banner?.querySelector<HTMLButtonElement>('button')?.focus();
+      return;
+    }
+    if (isSigningRef.current) {
       return;
     }
 
-    // Drain both any in-flight save and any subsequent edits typed while it was in flight
-    while (
-      inFlightPromiseRef.current !== null ||
-      dirtyRef.current ||
-      debounceTimerRef.current !== null
-    ) {
-      if (inFlightPromiseRef.current) {
-        const prevOk = await inFlightPromiseRef.current;
-        if (!prevOk || conflictRef.current) return;
+    setIsNavigatingBack(true);
+    try {
+      // Drain both any in-flight save and any subsequent edits typed while it was in flight
+      while (
+        inFlightPromiseRef.current !== null ||
+        dirtyRef.current ||
+        debounceTimerRef.current !== null
+      ) {
+        if (inFlightPromiseRef.current) {
+          const prevOk = await inFlightPromiseRef.current;
+          if (!prevOk || conflictRef.current) return;
+        }
+        if (dirtyRef.current || debounceTimerRef.current !== null) {
+          const nextOk = await flushSave();
+          if (!nextOk || conflictRef.current) return;
+        }
       }
-      if (dirtyRef.current || debounceTimerRef.current !== null) {
-        const nextOk = await flushSave();
-        if (!nextOk || conflictRef.current) return;
-      }
-    }
 
-    router.push('/');
+      router.push('/');
+    } finally {
+      setIsNavigatingBack(false);
+    }
   }, [flushSave, router]);
 
   const handleRequestSign = useCallback(() => {
@@ -595,6 +617,7 @@ export function useReportWorkspace(studyId: string) {
     isResolvingConflict,
     isSignDialogOpen,
     isSigning,
+    isNavigatingBack,
     signError,
     lightboxIndex,
     isKeyImagePickerOpen,

@@ -11,7 +11,7 @@ pnpm install
 pnpm dev:local     # creates .env.local, starts Postgres 16 via Docker, pushes schema, seeds 10 studies, starts http://localhost:3000
 ```
 
-Verification: `pnpm typecheck && pnpm lint && pnpm test` (36 unit + PostgreSQL API tests) and `pnpm build && pnpm test:e2e` (6 Playwright Chromium end-to-end flows). CI runs the full suite on pushes to `main`/`feat/*` and pull requests in `.github/workflows/ci.yml`.
+Verification: `pnpm typecheck && pnpm lint && pnpm test` (37 unit + PostgreSQL API tests) and `pnpm build && pnpm test:e2e` (7 Playwright Chromium end-to-end flows). CI runs the full suite on pushes to `main`/`feat/*` and pull requests in `.github/workflows/ci.yml`.
 
 ## Design Decisions
 

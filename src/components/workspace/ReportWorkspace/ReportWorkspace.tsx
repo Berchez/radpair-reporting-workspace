@@ -41,6 +41,7 @@ export function ReportWorkspace({ studyId }: ReportWorkspaceProps) {
     isResolvingConflict,
     isSignDialogOpen,
     isSigning,
+    isNavigatingBack,
     signError,
     lightboxIndex,
     isKeyImagePickerOpen,
@@ -135,6 +136,8 @@ export function ReportWorkspace({ studyId }: ReportWorkspaceProps) {
         showLateralityPopover={showLateralityPopover}
         isSigning={isSigning}
         canSign={!isSigned && conflictReport === null}
+        canReturnToWorklist={conflictReport === null && !isSigning}
+        isReturningToWorklist={isNavigatingBack}
         onBackToWorklist={() => void handleBackToWorklist()}
         onToggleLaterality={() => setShowLateralityPopover((open) => !open)}
         onOpenShortcuts={() => setShowShortcutsModal(true)}
@@ -151,6 +154,7 @@ export function ReportWorkspace({ studyId }: ReportWorkspaceProps) {
           type="button"
           role="tab"
           aria-selected={mobileTab === 'report'}
+          aria-controls="workspace-report-panel"
           onClick={() => setMobileTab('report')}
           className={`py-2 text-xs font-medium transition-colors ${
             mobileTab === 'report'
@@ -164,6 +168,7 @@ export function ReportWorkspace({ studyId }: ReportWorkspaceProps) {
           type="button"
           role="tab"
           aria-selected={mobileTab === 'images'}
+          aria-controls="workspace-images-panel"
           onClick={() => setMobileTab('images')}
           className={`py-2 text-xs font-medium transition-colors ${
             mobileTab === 'images'
@@ -204,8 +209,17 @@ export function ReportWorkspace({ studyId }: ReportWorkspaceProps) {
         </div>
 
         {/* Mobile Images view (< 640px) */}
-        {mobileTab === 'images' ? (
-          <div className="flex flex-1 overflow-y-auto sm:hidden">
+        <div
+          id="workspace-images-panel"
+          role="tabpanel"
+          hidden={mobileTab !== 'images'}
+          className={
+            mobileTab === 'images'
+              ? 'flex flex-1 overflow-y-auto sm:hidden'
+              : 'hidden'
+          }
+        >
+          {mobileTab === 'images' ? (
             <FilmRail
               mode="mobile-grid"
               images={images}
@@ -214,11 +228,12 @@ export function ReportWorkspace({ studyId }: ReportWorkspaceProps) {
               onInspectImage={setLightboxIndex}
               onInsertImage={handleInsertImage}
             />
-          </div>
-        ) : null}
+          ) : null}
+        </div>
 
         {/* Clinical reporting column */}
         <main
+          id="workspace-report-panel"
           className={`min-w-0 flex-1 flex-col overflow-hidden ${
             mobileTab === 'images' ? 'hidden sm:flex' : 'flex'
           }`}

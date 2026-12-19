@@ -206,6 +206,9 @@ test.describe('Radiology Reporting Workspace E2E', () => {
 
       const banner = pageB.locator('[data-conflict-banner]');
       await expect(banner).toBeVisible({ timeout: 10_000 });
+      await expect(
+        pageB.getByRole('button', { name: 'Worklist' }),
+      ).toBeDisabled();
       await expect(pageB.locator('.ProseMirror')).toContainText(
         'Competing edit from Tab B.',
       );
@@ -215,9 +218,12 @@ test.describe('Radiology Reporting Workspace E2E', () => {
       await expect(banner).toContainText('Authoritative edit from Tab A.');
       await expect(banner).toContainText('Competing edit from Tab B.');
 
-      // Load latest adopts Tab A's saved version cleanly
+      // Load latest adopts Tab A's saved version cleanly and re-enables Worklist
       await banner.getByRole('button', { name: 'Load latest' }).click();
       await expect(banner).toBeHidden();
+      await expect(
+        pageB.getByRole('button', { name: 'Worklist' }),
+      ).toBeEnabled();
       await expect(pageB.locator('.ProseMirror')).toContainText(
         'Authoritative edit from Tab A.',
       );
@@ -412,5 +418,144 @@ test.describe('Radiology Reporting Workspace E2E', () => {
     await expect(
       page.locator(`tr[data-study-id="${E2E_KEYBOARD_STUDY_ID}"]`),
     ).toContainText('Signed');
+  });
+
+  test('serves favicon, enforces pointer cursors, syncs worklist URL params, handles 404, updates tab title, and live-syncs worklist via BroadcastChannel', async ({
+    browser,
+  }) => {
+    await resetE2eStudy(E2E_STUDY_ID);
+
+    const context = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+    });
+    const worklistPage = await context.newPage();
+
+    try {
+      await worklistPage.goto('/');
+      await expect(
+        worklistPage.locator(`tr[data-study-id="${E2E_STUDY_ID}"]`),
+      ).toContainText('Unread');
+
+      // 1. Favicon icon link exists and serves 200 image/svg+xml
+      const iconHref = await worklistPage
+        .locator('link[rel="icon"]')
+        .first()
+        .getAttribute('href');
+      expect(iconHref).toBeTruthy();
+      const iconRes = await worklistPage.request.get(iconHref!);
+      expect(iconRes.status()).toBe(200);
+      expect(iconRes.headers()['content-type']).toContain('image/svg+xml');
+
+      // 2. Grounded footer and reading queue header render cleanly
+      await expect(worklistPage.locator('footer')).toContainText(
+        'PostgreSQL connected',
+      );
+      await expect(worklistPage.locator('footer')).toContainText(
+        'All rights reserved to Walter Berchez.',
+      );
+      await expect(
+        worklistPage.getByRole('progressbar', { name: 'Signed reports progress' }),
+      ).toBeVisible();
+
+      // 3. Enabled buttons and tabs enforce cursor: pointer (Tailwind v4 regression guard)
+      const worklistCursors = await worklistPage.evaluate(() => {
+        const shortcutsBtn = document.querySelector<HTMLElement>(
+          'header button[aria-label="Keyboard shortcuts"]',
+        );
+        const tabBtn = document.querySelector<HTMLElement>('[role="tab"]');
+        const refreshBtn = document.querySelector<HTMLElement>(
+          'button[aria-label="Refresh study worklist"]',
+        );
+        return {
+          shortcuts: shortcutsBtn ? getComputedStyle(shortcutsBtn).cursor : null,
+          tab: tabBtn ? getComputedStyle(tabBtn).cursor : null,
+          refresh: refreshBtn ? getComputedStyle(refreshBtn).cursor : null,
+        };
+      });
+      expect(worklistCursors).toEqual({
+        shortcuts: 'pointer',
+        tab: 'pointer',
+        refresh: 'pointer',
+      });
+
+      // 4. Filter & search sync to URL query params and persist across reload
+      await worklistPage.getByRole('tab', { name: /^Draft,/ }).click();
+      await expect(worklistPage).toHaveURL(/\?status=draft$/);
+
+      const searchInput = worklistPage.getByRole('searchbox', {
+        name: 'Filter studies',
+      });
+      await searchInput.fill('Knee');
+      await expect(worklistPage).toHaveURL(/\?status=draft&q=Knee$/);
+
+      await worklistPage.reload();
+      await expect(
+        worklistPage.getByRole('tab', { name: /^Draft,/ }),
+      ).toHaveAttribute('aria-selected', 'true');
+      await expect(
+        worklistPage.getByRole('searchbox', { name: 'Filter studies' }),
+      ).toHaveValue('Knee');
+      await expect(
+        worklistPage.locator('tr[data-study-id="study-01"]'),
+      ).toBeVisible();
+
+      // Invalid URL query params degrade safely without breaking the queue
+      await worklistPage.goto('/?status=invalid&sort=unknown');
+      await expect(
+        worklistPage.getByRole('tab', { name: /^All,/ }),
+      ).toHaveAttribute('aria-selected', 'true');
+      await expect(worklistPage.locator('table tbody tr')).toHaveCount(10);
+
+      // 5. Custom 404 route offers clear recovery back to worklist
+      const notFoundPage = await context.newPage();
+      const notFoundRes = await notFoundPage.goto('/non-existent-clinical-route');
+      expect(notFoundRes?.status()).toBe(404);
+      await expect(
+        notFoundPage.getByRole('heading', { name: 'Page not found' }),
+      ).toBeVisible();
+      await notFoundPage.getByRole('link', { name: 'Back to worklist' }).click();
+      await expect(notFoundPage).toHaveURL('/');
+      await notFoundPage.close();
+
+      // 6. Live cross-tab BroadcastChannel sync + dynamic study document.title + workspace button cursors
+      const editorPage = await context.newPage();
+      await editorPage.goto(`/studies/${E2E_STUDY_ID}`);
+      await expect(editorPage.locator('.ProseMirror')).toBeVisible();
+      await expect(editorPage).toHaveTitle(/XR Right Ankle 3 Views.*ACC-2026-0108/);
+
+      const workspaceCursors = await editorPage.evaluate(() => {
+        const backBtn = Array.from(document.querySelectorAll('button')).find(
+          (b) => b.textContent?.trim() === 'Worklist',
+        );
+        const signBtn = Array.from(document.querySelectorAll('button')).find(
+          (b) => b.textContent?.trim() === 'Sign report',
+        );
+        const boldBtn = document.querySelector<HTMLElement>(
+          'button[aria-label="Bold (Ctrl+B)"]',
+        );
+        return {
+          back: backBtn ? getComputedStyle(backBtn).cursor : null,
+          sign: signBtn ? getComputedStyle(signBtn).cursor : null,
+          bold: boldBtn ? getComputedStyle(boldBtn).cursor : null,
+        };
+      });
+      expect(workspaceCursors).toEqual({
+        back: 'pointer',
+        sign: 'pointer',
+        bold: 'pointer',
+      });
+
+      // Edit study-08 in Tab 2 -> Tab 1's worklist flips live from Unread to Draft without reloading
+      await editorPage.keyboard.type('Live BroadcastChannel worklist sync.');
+      await expect(
+        editorPage.locator('[data-save-status="saved"]').first(),
+      ).toBeVisible({ timeout: 10_000 });
+      await expect(
+        worklistPage.locator(`tr[data-study-id="${E2E_STUDY_ID}"]`),
+      ).toContainText('Draft', { timeout: 5_000 });
+    } finally {
+      await context.close();
+      await resetE2eStudy(E2E_STUDY_ID);
+    }
   });
 });

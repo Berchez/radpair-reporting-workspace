@@ -24,6 +24,8 @@ export interface WorkspaceHeaderProps {
   showLateralityPopover: boolean;
   isSigning: boolean;
   canSign: boolean;
+  canReturnToWorklist: boolean;
+  isReturningToWorklist: boolean;
   onBackToWorklist: () => void;
   onToggleLaterality: () => void;
   onOpenShortcuts: () => void;
@@ -155,6 +157,8 @@ export function WorkspaceHeader({
   showLateralityPopover,
   isSigning,
   canSign,
+  canReturnToWorklist,
+  isReturningToWorklist,
   onBackToWorklist,
   onToggleLaterality,
   onOpenShortcuts,
@@ -170,9 +174,19 @@ export function WorkspaceHeader({
           <button
             type="button"
             onClick={onBackToWorklist}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded border border-[var(--border-subtle)] bg-white px-2.5 py-1 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:bg-[var(--surface-subtle)]"
+            disabled={!canReturnToWorklist || isReturningToWorklist}
+            title={
+              !canReturnToWorklist
+                ? 'Resolve the active conflict before returning to worklist'
+                : 'Return to worklist (Alt+Left)'
+            }
+            className="inline-flex shrink-0 items-center gap-1.5 rounded border border-[var(--border-subtle)] bg-white px-2.5 py-1 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:bg-[var(--surface-subtle)] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            {isReturningToWorklist ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
             <span>Worklist</span>
           </button>
 
