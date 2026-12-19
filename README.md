@@ -1,24 +1,40 @@
 # Radiology Reporting Workspace
 
-A browser-based radiology reporting workspace with a study worklist, rich-text report editor, inline key images, reliable autosave with multi-tab conflict protection, and immutable report signing.
+**Live app:** https://radpair-reporting-workspace.vercel.app
 
-> Work in progress — architecture and implementation details will be finalized here once the workspace is complete and deployed.
+A clinical radiology reporting workspace built with Next.js (App Router, TypeScript strict), React 19, TipTap (ProseMirror), Drizzle ORM, and PostgreSQL (Neon in production, Docker locally). Includes a keyboard-navigable study worklist, rich-text report editor with inline key images, trustworthy autosave with multi-tab conflict protection, server-enforced immutable signing, and a deterministic zero-LLM laterality checker.
 
 ## Running Locally
 
-_Setup and one-command local startup instructions will be added once the application scaffold is in place._
+```bash
+cp .env.example .env.local
+docker compose up -d --wait
+pnpm install
+pnpm db:setup      # pushes Drizzle schema & idempotently seeds 10 synthetic studies
+pnpm dev           # http://localhost:3000
+```
+
+Verification: `pnpm typecheck && pnpm lint && pnpm test` (35 unit + PostgreSQL API tests) and `pnpm build && pnpm test:e2e` (5 Playwright Chromium end-to-end flows). CI runs the full suite on every push in `.github/workflows/ci.yml`.
 
 ## Design Decisions
 
-_Key product and engineering trade-offs (key image placement, multi-tab conflict resolution, surrounding-text deletion behavior, narrow-viewport layout, and API/data model) will be documented concisely here._
+- **Stack (Full-stack TypeScript on Next.js + Drizzle + PostgreSQL):** Single repository with shared Zod validation schemas across client and API (zero contract drift), ACID PostgreSQL transactions across Docker/CI/Neon, one-command local startup, and fast iteration across front end and back end.
+- **Key image placement & movement:** Stored as a custom atomic TipTap block node (`keyImage` with validated `{ imageId, caption }`, never raw HTML). Placed via three paths: click `Insert` (film rail, enlarged Lightbox, or toolbar picker), drag-and-drop from the film rail into exact document coordinates (plus drag handle reordering), or keyboard (`Ctrl/Cmd+Shift+K` picker; `Alt+↑`/`Alt+↓` or inline buttons to move).
+- **Deleting text around a key image:** `keyImage` is an isolating top-level block (`topBlock` group, excluded from list items by schema). Pressing `Backspace` at the start of a paragraph below (or `Delete` at the end above) selects the key image block instead of silently deleting it; explicit removal supports `Ctrl+Z` undo and never deletes the source study image.
+- **Two-tab conflict resolution:** Optimistic concurrency in PostgreSQL (`UPDATE reports ... WHERE study_id = $1 AND version = $2 AND status <> 'signed'`) returns `409 Conflict` with `latestReport`, complemented by same-browser `BroadcastChannel` sync. The stale tab preserves its local edits, pauses autosave, and displays an inline banner with `Load latest`, `Keep my draft` (disabled if signed in the other tab), and `Compare` (line- and key-image-level diff).
+- **Narrow window layout:** Grounded in a radiology reading room — calibrated dark PACS film surface (`#12161D`) paired with a `72ch` white document sheet. Desktop (`>=1024px`) uses a `296px` left film rail; split-screen windows (`640–1023px`) dock a collapsible horizontal filmstrip ribbon (`I` shortcut) and a fixed two-tier Status Rail so save state never wraps or vanishes; compact widths (`<640px`) switch cleanly between `Report` and `Images` tabs with a full-screen keyboard-navigable Lightbox.
+- **API & data model:** Three normalized tables (`studies`, `study_images`, `reports` with `jsonb` TipTap AST, `status`, `version`, `signed_at`). REST routes under `/api/studies` enforce `Content-Type` (`415`), streaming `128 KB` limit (`413`), iterative JSON depth `<= 18` & prototype-key checks (`400`), and strict Zod + image-ownership checks (`422`) — never returning `500` on invalid input.
+- **Go further:** (1) Deterministic **Laterality Check** flagging study/findings/impression/caption side contradictions while ignoring clinical negation/contralateral comparison phrases; (2) **Keyboard-first reporting** across worklist, editor, picker, lightbox, and signing (`?` shortcut guide); (3) **Operations** (GitHub Actions CI + Playwright E2E).
 
-## Scope & Next Steps
+## Left Out & Next Steps
 
-_Trade-offs and planned follow-ups will be summarized here._
+Intentionally omitted: DICOM parsing/window-level canvas rendering, LLM Impression drafting, revision history diff drawer, full offline IndexedDB sync queue, and multi-user authentication. With another day, I would add an append-only `report_revisions` audit timeline leveraging `version`, an IndexedDB offline draft queue feeding into the `409` reconciliation banner on reconnect, and a post-signature addendum workflow.
 
 ## Working With Coding Agents
 
-_Workflow split, verification strategy, and concrete review/correction notes will be documented here._
+Work was guided by tracked instruction files (`AGENTS.md` and `REACT_COMPONENT_ARCHITECTURE.md`), structured into a design spec followed by 14 atomic TDD tasks (schema → validation/laterality → PostgreSQL API → UI components → E2E/CI → deployment) and verified with real database tests, browser screenshots, and an independent read-only code review subagent.
+
+**Where I corrected/steered agent output:** I rejected the initial generic split-screen wireframe and directed a two-pass visual redesign tailored to radiology reading rooms (dark diagnostic film rail, collapsible narrow ribbon, two-tier Status Rail), and introduced `REACT_COMPONENT_ARCHITECTURE.md` to enforce strict TSX/hook/utils separation. Our independent reviewer also caught subtle edge cases — including `MAX_JSON_DEPTH = 12` rejecting valid 2-level nested TipTap lists with marks and `KeyImageNodeView` controls staying interactive immediately upon signing before reload — which we pinned with regression tests and fixed before deployment.
 
 ---
 
