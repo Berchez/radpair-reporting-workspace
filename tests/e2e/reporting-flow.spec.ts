@@ -397,6 +397,37 @@ test.describe('Radiology Reporting Workspace E2E', () => {
       page.getByRole('dialog', { name: 'Editor keyboard shortcuts' }),
     ).toBeHidden();
 
+    // Open and control PACS Lightbox strictly via keyboard (Ctrl+Shift+V -> Z/W/I/0 -> Esc)
+    await page.keyboard.press('Control+Shift+V');
+    const kbLightbox = page.getByRole('dialog', { name: /Study image viewer/i });
+    await expect(kbLightbox).toBeVisible();
+    await page.keyboard.press('z');
+    await expect(kbLightbox.locator('[data-lightbox-zoom]')).toHaveAttribute(
+      'data-lightbox-zoom',
+      '1.5',
+    );
+    await page.keyboard.press('w');
+    await expect(kbLightbox.locator('[data-lightbox-contrast]')).toHaveAttribute(
+      'data-lightbox-contrast',
+      'high',
+    );
+    await page.keyboard.press('i');
+    await expect(kbLightbox.locator('[data-lightbox-invert]')).toHaveAttribute(
+      'data-lightbox-invert',
+      'true',
+    );
+    await page.keyboard.press('0');
+    await expect(kbLightbox.locator('[data-lightbox-zoom]')).toHaveAttribute(
+      'data-lightbox-zoom',
+      '1',
+    );
+    await expect(kbLightbox.locator('[data-lightbox-invert]')).toHaveAttribute(
+      'data-lightbox-invert',
+      'false',
+    );
+    await page.keyboard.press('Escape');
+    await expect(kbLightbox).toBeHidden();
+
     // Sign report strictly via keyboard (Ctrl+Shift+Enter -> Tab from safe Cancel -> Enter)
     await page.keyboard.press('Control+Shift+Enter');
     const signDialog = page.getByRole('dialog', {
@@ -413,6 +444,14 @@ test.describe('Radiology Reporting Workspace E2E', () => {
     await expect(page.locator('[data-signed-banner]')).toBeVisible({
       timeout: 10_000,
     });
+
+    // Next unread study shortcut (Alt+ArrowRight) jumps straight to the next unread case
+    const nextUnreadBtn = page.locator('[data-next-unread-study]');
+    await expect(nextUnreadBtn).toBeVisible();
+    const nextUnreadId = await nextUnreadBtn.getAttribute('data-next-unread-study');
+    expect(nextUnreadId).toBeTruthy();
+    await page.keyboard.press('Alt+ArrowRight');
+    await expect(page).toHaveURL(`/studies/${nextUnreadId}`);
 
     // Return to worklist via Alt+ArrowLeft and verify Signed badge
     await page.keyboard.press('Alt+ArrowLeft');
@@ -438,7 +477,7 @@ test.describe('Radiology Reporting Workspace E2E', () => {
         worklistPage.locator(`tr[data-study-id="${E2E_STUDY_ID}"]`),
       ).toContainText('Unread');
 
-      // 1. Favicon icon link exists and serves 200 image/svg+xml
+      // 1. Favicon icon link exists and serves 200 image/svg+xml; API exposes observability headers
       const iconHref = await worklistPage
         .locator('link[rel="icon"]')
         .first()
@@ -447,6 +486,11 @@ test.describe('Radiology Reporting Workspace E2E', () => {
       const iconRes = await worklistPage.request.get(iconHref!);
       expect(iconRes.status()).toBe(200);
       expect(iconRes.headers()['content-type']).toContain('image/svg+xml');
+
+      const healthRes = await worklistPage.request.get('/api/health');
+      expect(healthRes.status()).toBe(200);
+      expect(healthRes.headers()['x-request-id']).toBeTruthy();
+      expect(healthRes.headers()['server-timing']).toMatch(/^app;dur=\d+\.\d$/);
 
       // 2. Grounded footer, reading queue progress bar, and live Scout Preview update on ArrowDown
       await expect(worklistPage.locator('footer')).toContainText(
@@ -638,7 +682,7 @@ test.describe('Radiology Reporting Workspace E2E', () => {
       await expect(checksBtn).toHaveAttribute('data-clinical-checks-status', 'ok');
       await expect(checksBtn).toContainText('Checks OK');
 
-      // Typing "Right knee, with pain and problems." flags distant anatomy + empty Impression note
+      // Typing "Right knee, with pain and problems." surfaces the inline clinical check banner + header Verify badge
       await page.keyboard.type('Right knee, with pain and problems.');
       await expect(checksBtn).toHaveAttribute(
         'data-clinical-checks-status',
@@ -646,24 +690,35 @@ test.describe('Radiology Reporting Workspace E2E', () => {
       );
       await expect(checksBtn).toContainText('Verify: 1');
 
-      await checksBtn.click();
+      const inlineBanner = page.locator('[data-clinical-check-banner]');
+      await expect(inlineBanner).toBeVisible();
+      await expect(inlineBanner).toContainText(/Verify anatomy in Findings/i);
+
+      // Locate from inline banner highlights block AND selects exact matched term ("knee")
+      await inlineBanner.getByRole('button', { name: 'Locate' }).click();
+      await expect(
+        page.locator('.ProseMirror [data-locate-highlighted="true"]'),
+      ).toContainText('Right knee, with pain and problems.');
+      const selectedTerm = await page.evaluate(
+        () => window.getSelection()?.toString().toLowerCase() ?? '',
+      );
+      expect(selectedTerm).toBe('knee');
+
+      // Wait for draft save, then open full panel via Ctrl+Shift+L
+      await expect(
+        page.locator('[data-save-status="saved"]').first(),
+      ).toBeVisible({ timeout: 10_000 });
+
+      await page.keyboard.press('Control+Shift+L');
       const panel = page.locator('[data-clinical-checks-panel]');
       await expect(panel).toBeVisible();
+      await expect(inlineBanner).toBeHidden();
       await expect(panel.locator('[data-check-category="anatomy"]')).toContainText(
         /Verify anatomy in Findings/i,
       );
       await expect(panel).toContainText(/Impression section is empty/i);
 
-      // Locate highlights the matching Findings paragraph inside ProseMirror
-      await panel
-        .locator('[data-check-category="anatomy"]')
-        .getByRole('button', { name: 'Locate' })
-        .click();
-      await expect(
-        page.locator('.ProseMirror [data-locate-highlighted="true"]'),
-      ).toContainText('Right knee, with pain and problems.');
-
-      // Confirm acknowledges the warning for this draft -> clears amber Verify badge and SignDialog warning
+      // Confirm acknowledges the warning -> clears Verify badge & persists across reload
       await panel
         .locator('[data-check-category="anatomy"]')
         .getByRole('button', { name: 'Confirm' })
@@ -673,6 +728,14 @@ test.describe('Radiology Reporting Workspace E2E', () => {
         'notes',
       );
       await expect(panel).toContainText('Confirmed as intended (1)');
+
+      await page.reload();
+      await expect(page.locator('.ProseMirror')).toBeVisible();
+      await expect(checksBtn).toHaveAttribute(
+        'data-clinical-checks-status',
+        'notes',
+      );
+      await expect(inlineBanner).toBeHidden();
 
       await page.getByRole('button', { name: 'Sign report' }).click();
       const signDialog = page.getByRole('dialog', {
@@ -685,7 +748,9 @@ test.describe('Radiology Reporting Workspace E2E', () => {
       await page.keyboard.press('Escape');
       await expect(signDialog).toBeHidden();
 
-      // Undo restores the unconfirmed verify warning
+      // Re-open panel and Undo restores the unconfirmed verify warning
+      await checksBtn.click();
+      await expect(panel).toBeVisible();
       await panel
         .getByRole('button', { name: /Confirmed as intended \(1\)/i })
         .click();
@@ -695,20 +760,20 @@ test.describe('Radiology Reporting Workspace E2E', () => {
         'verify',
       );
 
-      // Additional deterministic mismatches (female patient + prostate, without contrast + IV contrast, [TBD])
+      // Additional deterministic checks (sex×anatomy, contrast, [TBD], 45 cm scale, orphan Figure 2)
       await editor.locator('p').nth(1).click();
       await page.keyboard.press('End');
       await page.keyboard.type(
-        ' Mildly enlarged prostate gland. Following IV contrast administration, avidly enhancing focus [TBD].',
+        ' Mildly enlarged prostate gland measuring 45 cm. Following IV contrast administration, see Figure 2 [TBD].',
       );
 
       await expect(panel.locator('[data-check-category="sex_anatomy"]')).toBeVisible();
       await expect(
         panel.locator('[data-check-category="modality_contrast"]'),
       ).toBeVisible();
-      await expect(
-        panel.locator('[data-check-category="completeness"]').first(),
-      ).toContainText('[TBD]');
+      await expect(panel).toContainText('[TBD]');
+      await expect(panel).toContainText('45 cm');
+      await expect(panel).toContainText('Figure 2');
     } finally {
       await resetE2eStudy(E2E_CHECKS_STUDY_ID);
     }

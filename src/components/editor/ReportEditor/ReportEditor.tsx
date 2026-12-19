@@ -197,6 +197,10 @@ export const ReportEditor = forwardRef<ReportEditorHandle, ReportEditorProps>(
             }
           }
 
+          if (selectedExactTerm) {
+            editor.view.dom.focus({ preventScroll: true });
+          }
+
           editor.view.dispatch(highlightTr);
 
           const target = editor.view.dom.children[blockIndex] as
@@ -209,8 +213,6 @@ export const ReportEditor = forwardRef<ReportEditorHandle, ReportEditorProps>(
               '[data-key-image-caption]',
             );
             captionInput?.focus({ preventScroll: true });
-          } else if (selectedExactTerm) {
-            editor.view.dom.focus({ preventScroll: true });
           }
 
           locateTimerRef.current = setTimeout(() => {
