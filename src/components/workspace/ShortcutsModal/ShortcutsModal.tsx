@@ -17,6 +17,7 @@ const SHORTCUTS: Array<[string, string]> = [
   ['Format bold / italic / underline', 'Ctrl/Cmd + B / I / U'],
   ['Undo / Redo', 'Ctrl/Cmd + Z / Ctrl/Cmd + Shift + Z'],
   ['Return to worklist', 'Alt + ←'],
+  ['Leave editor focus (for ? / I)', 'Esc'],
   ['Show or hide this guide', '?'],
 ];
 

@@ -9,7 +9,7 @@ import {
   type DragEvent,
 } from 'react';
 import Placeholder from '@tiptap/extension-placeholder';
-import { NodeSelection } from '@tiptap/pm/state';
+import { NodeSelection, TextSelection } from '@tiptap/pm/state';
 import StarterKit from '@tiptap/starter-kit';
 import { useEditor, useEditorState } from '@tiptap/react';
 import type { ReportDocument, StudyImage } from '@/lib/types';
@@ -18,7 +18,10 @@ import {
   KeyImageExtension,
   ReportDocumentNode,
 } from '@/components/editor/KeyImageNode';
-import { normalizeTipTapDocument } from './reportEditor.utils';
+import {
+  findInitialCursorPos,
+  normalizeTipTapDocument,
+} from './reportEditor.utils';
 
 export interface UseReportEditorOptions {
   initialContent: ReportDocument;
@@ -60,6 +63,7 @@ export function useReportEditor({
   const imagesRef = useRef<StudyImage[]>(images);
   const onChangeRef = useRef(onChange);
   const lastAppliedSyncKeyRef = useRef<number>(syncKey);
+  const hasAutoFocusedRef = useRef<boolean>(false);
   const [isDragOver, setIsDragOver] = useState(false);
 
   useEffect(() => {
@@ -106,6 +110,13 @@ export function useReportEditor({
         role: 'textbox',
         'aria-multiline': 'true',
       },
+      handleKeyDown: (view: { dom: HTMLElement }, event: KeyboardEvent) => {
+        if (event.key === 'Escape') {
+          view.dom.blur();
+          return true;
+        }
+        return false;
+      },
     }),
     [],
   );
@@ -146,6 +157,38 @@ export function useReportEditor({
     if (editor.isEditable !== !readOnly) {
       editor.setEditable(!readOnly, false);
     }
+  }, [editor, readOnly]);
+
+  // Focus the editor automatically on desktop/split-screen when opening an editable report
+  // so radiologists can open a study from the worklist and begin typing without touching the mouse.
+  useEffect(() => {
+    if (!editor || readOnly || hasAutoFocusedRef.current) return;
+    hasAutoFocusedRef.current = true;
+
+    if (
+      typeof window === 'undefined' ||
+      !window.matchMedia('(min-width: 640px)').matches
+    ) {
+      return;
+    }
+
+    const active = document.activeElement;
+    if (
+      active &&
+      active !== document.body &&
+      active !== document.documentElement
+    ) {
+      return;
+    }
+
+    const target = findInitialCursorPos(editor.state.doc);
+    const selection =
+      target === 'end'
+        ? TextSelection.atEnd(editor.state.doc)
+        : TextSelection.near(editor.state.doc.resolve(target));
+
+    editor.view.dispatch(editor.state.tr.setSelection(selection));
+    editor.view.dom.focus({ preventScroll: true });
   }, [editor, readOnly]);
 
   useEffect(() => {

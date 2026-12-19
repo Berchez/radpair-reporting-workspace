@@ -8,7 +8,10 @@ import {
   canOverwriteConflict,
   getConflictHeadline,
 } from '@/components/workspace/ConflictBanner/conflictBanner.utils';
-import { normalizeTipTapDocument } from '@/components/editor/ReportEditor/reportEditor.utils';
+import {
+  findInitialCursorPos,
+  normalizeTipTapDocument,
+} from '@/components/editor/ReportEditor/reportEditor.utils';
 import { reportDocumentSchema } from '@/lib/validation';
 import type { StudyListItem } from '@/lib/types';
 
@@ -163,5 +166,32 @@ describe('component pure utility modules', () => {
       ),
     ).toBe(true);
     expect(reportDocumentSchema.safeParse(normalized).success).toBe(true);
+  });
+
+  it('places initial keyboard cursor inside empty Findings paragraph for template studies and at end for populated drafts', () => {
+    const templateChildren = [
+      { type: { name: 'heading' }, textContent: 'Clinical indication', content: { size: 19 }, nodeSize: 21 },
+      { type: { name: 'paragraph' }, textContent: 'Ankle pain.', content: { size: 11 }, nodeSize: 13 },
+      { type: { name: 'heading' }, textContent: 'Findings', content: { size: 8 }, nodeSize: 10 },
+      { type: { name: 'paragraph' }, textContent: '', content: { size: 0 }, nodeSize: 2 },
+      { type: { name: 'heading' }, textContent: 'Impression', content: { size: 10 }, nodeSize: 12 },
+      { type: { name: 'paragraph' }, textContent: '', content: { size: 0 }, nodeSize: 2 },
+    ];
+    const templateDoc = {
+      childCount: templateChildren.length,
+      child: (i: number) => templateChildren[i]!,
+    };
+    // Offset of empty Findings paragraph is 21 + 13 + 10 = 44; cursor inside it is 45
+    expect(findInitialCursorPos(templateDoc)).toBe(45);
+
+    const draftChildren = [
+      { type: { name: 'heading' }, textContent: 'Findings', content: { size: 8 }, nodeSize: 10 },
+      { type: { name: 'paragraph' }, textContent: 'Meniscal tear.', content: { size: 14 }, nodeSize: 16 },
+    ];
+    const draftDoc = {
+      childCount: draftChildren.length,
+      child: (i: number) => draftChildren[i]!,
+    };
+    expect(findInitialCursorPos(draftDoc)).toBe('end');
   });
 });

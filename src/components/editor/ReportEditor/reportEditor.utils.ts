@@ -149,3 +149,42 @@ export function normalizeTipTapDocument(raw: JSONContent): ReportDocument {
     content: blocks,
   };
 }
+
+export interface InitialCursorDocLike {
+  childCount: number;
+  child(index: number): {
+    type: { name: string };
+    textContent: string;
+    content: { size: number };
+    nodeSize: number;
+  };
+}
+
+/**
+ * Returns the initial ProseMirror cursor position when opening an editable report:
+ * inside the empty paragraph right after a "Findings" heading for template studies,
+ * or 'end' for populated drafts so radiologists can resume typing immediately.
+ */
+export function findInitialCursorPos(doc: InitialCursorDocLike): number | 'end' {
+  let offset = 0;
+  let seenFindingsHeading = false;
+
+  for (let i = 0; i < doc.childCount; i += 1) {
+    const child = doc.child(i);
+    if (seenFindingsHeading) {
+      if (child.type.name === 'paragraph' && child.content.size === 0) {
+        return offset + 1;
+      }
+      seenFindingsHeading = false;
+    }
+    if (
+      child.type.name === 'heading' &&
+      /^findings$/i.test(child.textContent.trim())
+    ) {
+      seenFindingsHeading = true;
+    }
+    offset += child.nodeSize;
+  }
+
+  return 'end';
+}

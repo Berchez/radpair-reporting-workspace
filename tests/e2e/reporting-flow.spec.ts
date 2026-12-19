@@ -9,10 +9,11 @@ loadEnv({ path: '.env.local' });
 loadEnv();
 
 const E2E_STUDY_ID = 'study-08';
+const E2E_KEYBOARD_STUDY_ID = 'study-02';
 
-async function resetE2eStudy() {
+async function resetE2eStudy(studyId: string) {
   const db = getDb();
-  const seed = SEED_STUDIES.find((s) => s.id === E2E_STUDY_ID)!;
+  const seed = SEED_STUDIES.find((s) => s.id === studyId)!;
   await db
     .update(reports)
     .set({
@@ -22,17 +23,22 @@ async function resetE2eStudy() {
       signedAt: seed.report.signedAt,
       updatedAt: seed.report.updatedAt,
     })
-    .where(eq(reports.studyId, E2E_STUDY_ID));
+    .where(eq(reports.studyId, studyId));
+}
+
+async function resetAllE2eStudies() {
+  await resetE2eStudy(E2E_STUDY_ID);
+  await resetE2eStudy(E2E_KEYBOARD_STUDY_ID);
 }
 
 test.describe('Radiology Reporting Workspace E2E', () => {
   test.beforeAll(async () => {
     await seedDatabase();
-    await resetE2eStudy();
+    await resetAllE2eStudies();
   });
 
   test.afterAll(async () => {
-    await resetE2eStudy();
+    await resetAllE2eStudies();
     await closeDb();
   });
 
@@ -315,5 +321,94 @@ test.describe('Radiology Reporting Workspace E2E', () => {
     const impressionHeading = page.locator('.ProseMirror h2', { hasText: 'Impression' });
     await impressionHeading.scrollIntoViewIfNeeded();
     await expect(impressionHeading).toBeInViewport();
+  });
+
+  test('completes full keyboard-only reporting flow from worklist to signed report without mouse clicks', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 860 });
+    await page.goto('/');
+    await expect(page.locator(`tr[data-study-id="${E2E_KEYBOARD_STUDY_ID}"]`)).toBeVisible();
+
+    // Filter worklist, select study, and open strictly via keyboard
+    await page.keyboard.press('/');
+    await page.keyboard.type('ACC-2026-0102');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+
+    await expect(page).toHaveURL(`/studies/${E2E_KEYBOARD_STUDY_ID}`);
+    const editor = page.locator('.ProseMirror');
+    await expect(editor).toBeVisible();
+    await expect(editor).toBeFocused();
+
+    // Type findings immediately without clicking the editor
+    await page.keyboard.type(
+      'Lungs are clear bilaterally without focal consolidation or pleural effusion.',
+    );
+    await expect(editor).toContainText(
+      'Lungs are clear bilaterally without focal consolidation or pleural effusion.',
+    );
+
+    // Insert key image at cursor via Ctrl+Shift+K and numeric shortcut 1
+    await page.keyboard.press('Control+Shift+K');
+    await expect(
+      page.getByRole('dialog', { name: 'Insert key image at cursor' }),
+    ).toBeVisible();
+    await page.keyboard.press('1');
+
+    const keyBlocks = page.locator('[data-key-image-block]');
+    await expect(keyBlocks).toHaveCount(1);
+    await expect(keyBlocks.first()).toHaveAttribute('data-image-id', 'img-02-1');
+
+    // Backspace selects key image safely; Alt+ArrowUp moves it above the Findings paragraph
+    await page.keyboard.press('Backspace');
+    await expect(keyBlocks).toHaveCount(1);
+    await page.keyboard.press('Alt+ArrowUp');
+    const movedAboveFindings = await page.evaluate(() => {
+      const blocks = Array.from(document.querySelectorAll('.ProseMirror > *'));
+      const imgIdx = blocks.findIndex((el) =>
+        el.hasAttribute('data-key-image-block'),
+      );
+      const textIdx = blocks.findIndex((el) =>
+        (el.textContent || '').includes('Lungs are clear bilaterally'),
+      );
+      return imgIdx >= 0 && textIdx >= 0 && imgIdx < textIdx;
+    });
+    expect(movedAboveFindings).toBe(true);
+
+    // Escape leaves editor focus so '?' opens and closes the shortcuts modal
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('?');
+    await expect(
+      page.getByRole('dialog', { name: 'Editor keyboard shortcuts' }),
+    ).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(
+      page.getByRole('dialog', { name: 'Editor keyboard shortcuts' }),
+    ).toBeHidden();
+
+    // Sign report strictly via keyboard (Ctrl+Shift+Enter -> Tab from safe Cancel -> Enter)
+    await page.keyboard.press('Control+Shift+Enter');
+    const signDialog = page.getByRole('dialog', {
+      name: 'Confirm report signature',
+    });
+    await expect(signDialog).toBeVisible();
+    await expect(signDialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(
+      signDialog.getByRole('button', { name: /Confirm and sign|Sign anyway/i }),
+    ).toBeFocused();
+    await page.keyboard.press('Enter');
+
+    await expect(page.locator('[data-signed-banner]')).toBeVisible({
+      timeout: 10_000,
+    });
+
+    // Return to worklist via Alt+ArrowLeft and verify Signed badge
+    await page.keyboard.press('Alt+ArrowLeft');
+    await expect(page).toHaveURL('/');
+    await expect(
+      page.locator(`tr[data-study-id="${E2E_KEYBOARD_STUDY_ID}"]`),
+    ).toContainText('Signed');
   });
 });
