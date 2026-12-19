@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: radpair-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: radpair
+    ports:
+      - "5432:5432"
+    volumes:
+      - radpair_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d radpair"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  radpair_pgdata:

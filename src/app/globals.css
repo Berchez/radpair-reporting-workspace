@@ -1,0 +1,148 @@
+@import "tailwindcss";
+
+:root {
+  /* Core clinical workstation palette */
+  --surface-pacs: #12161d;
+  --surface-film: #1d2430;
+  --surface-film-hover: #263040;
+  --border-pacs: #2b3545;
+
+  --surface-canvas: #f2f4f7;
+  --surface-sheet: #ffffff;
+  --surface-subtle: #f7f9fb;
+  --border-subtle: #dce2ea;
+  --border-strong: #c2cbd8;
+
+  --ink-primary: #141a24;
+  --ink-secondary: #556275;
+  --ink-muted: #6c7a8e;
+  --ink-on-pacs: #edf1f7;
+  --ink-on-pacs-muted: #9aa7ba;
+
+  /* Single primary action/focus accent */
+  --accent-primary: #1d5fd6;
+  --accent-primary-hover: #174eb4;
+  --accent-surface: #eef4ff;
+
+  /* Clinical semantic states */
+  --status-signed: #0f766e;
+  --status-signed-bg: #f0fdfa;
+  --status-signed-border: #99f6e4;
+
+  --status-draft: #1d5fd6;
+  --status-draft-bg: #eff6ff;
+
+  --status-unread: #475569;
+  --status-unread-bg: #f1f5f9;
+
+  --signal-warning: #b45309;
+  --signal-warning-bg: #fffbeb;
+  --signal-warning-border: #fcd34d;
+
+  --signal-danger: #b91c1c;
+  --signal-danger-bg: #fef2f2;
+  --signal-danger-border: #fca5a5;
+}
+
+@theme inline {
+  --font-sans: var(--font-ibm-plex-sans), "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-ibm-plex-mono), "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Visible, disciplined keyboard focus indicator */
+:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+/* Clinical TipTap report sheet typography */
+.report-editor-content {
+  outline: none;
+  color: var(--ink-primary);
+  font-size: 0.96875rem;
+  line-height: 1.68;
+  max-width: 72ch;
+}
+
+.report-editor-content h2 {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+  margin-top: 1.5rem;
+  margin-bottom: 0.5rem;
+  letter-spacing: -0.01em;
+}
+
+.report-editor-content h2:first-child {
+  margin-top: 0;
+}
+
+.report-editor-content h3 {
+  font-size: 0.96875rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+  margin-top: 1.125rem;
+  margin-bottom: 0.375rem;
+}
+
+.report-editor-content p {
+  margin-top: 0;
+  margin-bottom: 0.75rem;
+}
+
+.report-editor-content ul,
+.report-editor-content ol {
+  margin-top: 0.25rem;
+  margin-bottom: 0.875rem;
+  padding-left: 1.375rem;
+}
+
+.report-editor-content ul {
+  list-style-type: disc;
+}
+
+.report-editor-content ol {
+  list-style-type: decimal;
+}
+
+.report-editor-content li {
+  margin-bottom: 0.25rem;
+}
+
+.report-editor-content p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  color: var(--ink-muted);
+  pointer-events: none;
+  height: 0;
+}
+
+.ProseMirror-selectednode .key-image-frame {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
