@@ -447,7 +447,6 @@ export function WorklistView() {
                                 <td className="px-3 py-2.5 align-middle">
                                   <Link
                                     href={`/studies/${encodeURIComponent(study.id)}`}
-                                    aria-label={study.description}
                                     onClick={(e) => e.stopPropagation()}
                                     className="group block rounded py-0.5"
                                   >

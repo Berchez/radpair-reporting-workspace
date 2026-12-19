@@ -355,6 +355,7 @@ export const ReportEditor = forwardRef<ReportEditorHandle, ReportEditorProps>(
         {/* Centered clinical report sheet on reading-room studio canvas */}
         <div
           data-report-scroller=""
+          style={{ scrollbarGutter: 'stable' }}
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
@@ -415,9 +416,11 @@ export const ReportEditor = forwardRef<ReportEditorHandle, ReportEditorProps>(
               </div>
             ) : null}
 
-            <KeyImageContext.Provider value={keyImageContextValue}>
-              <EditorContent editor={editor} />
-            </KeyImageContext.Provider>
+            <div className="min-h-[540px]">
+              <KeyImageContext.Provider value={keyImageContextValue}>
+                <EditorContent editor={editor} />
+              </KeyImageContext.Provider>
+            </div>
 
             <div className="mt-8 border-t border-[var(--sheet-border)] pt-3.5 text-[11px] text-[var(--sheet-ink-muted)]">
               {reportStatus === 'signed'

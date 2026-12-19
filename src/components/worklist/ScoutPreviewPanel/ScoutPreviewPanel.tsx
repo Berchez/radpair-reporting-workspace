@@ -42,7 +42,7 @@ export function ScoutPreviewPanel({
         data-scout-preview="loading"
         className="sticky top-[72px] hidden overflow-hidden rounded-md border border-[var(--border-subtle)] bg-[var(--surface-panel)] lg:block"
       >
-        <div className="flex h-[39px] items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-4">
+        <div className="flex min-h-[43px] items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-4 py-2.5">
           <div className="h-3.5 w-24 animate-pulse rounded bg-[var(--surface-hover)]" />
           <div className="h-3.5 w-28 animate-pulse rounded bg-[var(--surface-hover)]" />
         </div>
@@ -92,7 +92,7 @@ export function ScoutPreviewPanel({
       className="sticky top-[72px] hidden overflow-hidden rounded-md border border-[var(--border-subtle)] bg-[var(--surface-panel)] lg:block"
     >
       {/* Panel header */}
-      <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-4 py-2.5">
+      <div className="flex min-h-[43px] items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-4 py-2.5">
         <div className="flex items-center gap-2">
           <span
             className="h-2 w-2 rounded-full bg-[var(--accent-focus)]"
@@ -118,21 +118,24 @@ export function ScoutPreviewPanel({
               key={frame.id}
               type="button"
               onClick={() => onOpenStudy(study.id)}
-              aria-label={`Open ${study.description} — ${frame.seriesLabel}`}
               className="group relative aspect-square overflow-hidden rounded border border-[var(--border-pacs)] bg-[#06090f] text-left transition-colors hover:border-[var(--accent-focus)]"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={frame.imageUrl}
-                alt={frame.seriesLabel}
+                alt=""
                 width={600}
                 height={600}
                 className="h-full w-full object-contain transition-transform duration-200 group-hover:scale-[1.03]"
               />
-              <span className="absolute top-1.5 left-1.5 rounded bg-black/75 px-1.5 py-0.5 font-mono text-[10px] text-[var(--ink-on-pacs)] tabular-nums">
+              <span
+                aria-hidden="true"
+                className="absolute top-1.5 left-1.5 rounded bg-black/75 px-1.5 py-0.5 font-mono text-[10px] text-[var(--ink-on-pacs)] tabular-nums"
+              >
                 {index + 1}/{study.imageCount}
               </span>
               <span className="absolute right-1.5 bottom-1.5 left-1.5 truncate rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-medium text-[var(--ink-on-pacs)]">
+                <span className="sr-only">Open {study.description}: </span>
                 {frame.seriesLabel}
               </span>
             </button>
@@ -190,7 +193,7 @@ export function ScoutPreviewPanel({
           className="inline-flex w-full items-center justify-center gap-2 rounded bg-[var(--accent-primary)] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--accent-primary-hover)]"
         >
           <span>Open report</span>
-          <kbd className="rounded bg-white/15 px-1.5 py-0.5 font-mono text-[10px] font-medium text-white">
+          <kbd className="rounded bg-black/25 px-1.5 py-0.5 font-mono text-[10px] font-medium text-white">
             Enter
           </kbd>
           <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
