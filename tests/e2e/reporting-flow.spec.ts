@@ -366,8 +366,10 @@ test.describe('Radiology Reporting Workspace E2E', () => {
     await page.keyboard.press('Alt+ArrowUp');
     const movedAboveFindings = await page.evaluate(() => {
       const blocks = Array.from(document.querySelectorAll('.ProseMirror > *'));
-      const imgIdx = blocks.findIndex((el) =>
-        el.hasAttribute('data-key-image-block'),
+      const imgIdx = blocks.findIndex(
+        (el) =>
+          el.hasAttribute('data-key-image-block') ||
+          Boolean(el.querySelector('[data-key-image-block]')),
       );
       const textIdx = blocks.findIndex((el) =>
         (el.textContent || '').includes('Lungs are clear bilaterally'),
