@@ -1,0 +1,136 @@
+'use client';
+
+import { AlertTriangle, FileCheck2, Loader2, X } from 'lucide-react';
+import type { LateralityIssue, StudyDetail } from '@/lib/types';
+import { useSignDialog } from './useSignDialog';
+
+export interface SignDialogProps {
+  isOpen: boolean;
+  study: StudyDetail;
+  lateralityIssues: LateralityIssue[];
+  isSigning: boolean;
+  errorMessage: string | null;
+  onClose: () => void;
+  onConfirmSign: () => void;
+}
+
+export function SignDialog({
+  isOpen,
+  study,
+  lateralityIssues,
+  isSigning,
+  errorMessage,
+  onClose,
+  onConfirmSign,
+}: SignDialogProps) {
+  const { dialogRef } = useSignDialog({ isOpen, isSigning, onClose });
+
+  if (!isOpen) return null;
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Confirm report signature"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
+      onClick={() => {
+        if (!isSigning) onClose();
+      }}
+    >
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="w-full max-w-md rounded-md border border-[var(--border-subtle)] bg-white p-5 focus:outline-none"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
+          <div className="flex items-center gap-2">
+            <FileCheck2
+              className="h-4 w-4 text-[var(--accent-primary)]"
+              aria-hidden="true"
+            />
+            <h2 className="text-sm font-semibold text-[var(--ink-primary)]">
+              Sign finalized report
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={isSigning}
+            aria-label="Cancel signing"
+            className="rounded p-1 text-[var(--ink-muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink-primary)] disabled:opacity-40"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="mt-3 space-y-3 text-xs text-[var(--ink-secondary)]">
+          <p>
+            Signing locks{' '}
+            <strong className="font-medium text-[var(--ink-primary)]">
+              {study.description}
+            </strong>{' '}
+            (<span className="font-mono">{study.accessionNumber}</span>) as a
+            read-only medical record. Further edits will be refused by the server.
+          </p>
+
+          {lateralityIssues.length > 0 ? (
+            <div className="rounded border border-[var(--signal-warning-border)] bg-[var(--signal-warning-bg)] p-3">
+              <div className="flex items-center gap-1.5 font-semibold text-[var(--signal-warning)]">
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>
+                  {lateralityIssues.length} laterality{' '}
+                  {lateralityIssues.length === 1 ? 'mismatch' : 'mismatches'}{' '}
+                  detected
+                </span>
+              </div>
+              <ul className="mt-1.5 space-y-1 text-[var(--ink-primary)]">
+                {lateralityIssues.map((issue) => (
+                  <li key={issue.id}>{issue.detail}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+
+          {errorMessage ? (
+            <div
+              role="alert"
+              className="rounded border border-[var(--signal-danger-border)] bg-[var(--signal-danger-bg)] p-2.5 text-[var(--signal-danger)]"
+            >
+              {errorMessage}
+            </div>
+          ) : null}
+        </div>
+
+        <div className="mt-5 flex items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={isSigning}
+            className="rounded border border-[var(--border-strong)] bg-white px-3 py-1.5 text-xs font-medium text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] disabled:opacity-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            data-autofocus=""
+            onClick={onConfirmSign}
+            disabled={isSigning}
+            className="inline-flex items-center gap-1.5 rounded bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[var(--accent-primary-hover)] disabled:opacity-50"
+          >
+            {isSigning ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            ) : null}
+            <span>
+              {isSigning
+                ? 'Signing...'
+                : lateralityIssues.length > 0
+                  ? 'Sign anyway'
+                  : 'Confirm and sign'}
+            </span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

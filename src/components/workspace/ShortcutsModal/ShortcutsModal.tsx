@@ -1,0 +1,70 @@
+'use client';
+
+import { X } from 'lucide-react';
+import { useShortcutsModal } from './useShortcutsModal';
+
+export interface ShortcutsModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+const SHORTCUTS: Array<[string, string]> = [
+  ['Insert key image at cursor', 'Ctrl/Cmd + Shift + K'],
+  ['Move selected key image up / down', 'Alt + ↑ / Alt + ↓'],
+  ['Sign report (opens confirmation)', 'Ctrl/Cmd + Shift + Enter'],
+  ['Toggle narrow image strip', 'I (outside text input)'],
+  ['Open image viewer navigation', '← / →, Enter to insert, Esc'],
+  ['Format bold / italic / underline', 'Ctrl/Cmd + B / I / U'],
+  ['Undo / Redo', 'Ctrl/Cmd + Z / Ctrl/Cmd + Shift + Z'],
+  ['Return to worklist', 'Alt + ←'],
+  ['Show or hide this guide', '?'],
+];
+
+export function ShortcutsModal({ isOpen, onClose }: ShortcutsModalProps) {
+  const { dialogRef } = useShortcutsModal({ isOpen, onClose });
+
+  if (!isOpen) return null;
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Editor keyboard shortcuts"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
+      onClick={onClose}
+    >
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="w-full max-w-md rounded-md border border-[var(--border-subtle)] bg-white p-5 focus:outline-none"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
+          <h2 className="text-sm font-semibold text-[var(--ink-primary)]">
+            Reporting shortcuts
+          </h2>
+          <button
+            type="button"
+            data-autofocus=""
+            onClick={onClose}
+            aria-label="Close shortcuts"
+            className="rounded p-1 text-[var(--ink-muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink-primary)]"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <dl className="mt-3 divide-y divide-[var(--border-subtle)] text-xs">
+          {SHORTCUTS.map(([label, keys]) => (
+            <div key={label} className="flex items-center justify-between gap-4 py-2">
+              <dt className="text-[var(--ink-secondary)]">{label}</dt>
+              <dd className="shrink-0 font-mono text-[11px] text-[var(--ink-primary)]">
+                {keys}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </div>
+  );
+}
