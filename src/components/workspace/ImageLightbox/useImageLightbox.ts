@@ -43,6 +43,12 @@ export function useImageLightbox({
     if (!isOpen || activeIndex === null || !currentImage) return;
 
     function handleKeyDown(event: KeyboardEvent) {
+      if (event.ctrlKey || event.metaKey || event.altKey) {
+        return;
+      }
+
+      const lower = event.key.toLowerCase();
+
       if (event.key === 'Escape') {
         event.preventDefault();
         onClose();
@@ -54,6 +60,38 @@ export function useImageLightbox({
         event.preventDefault();
         const next = (activeIndex! + 1) % images.length;
         onChangeIndex(next);
+      } else if (lower === 'z') {
+        event.preventDefault();
+        setZoom((prev) => {
+          const idx = ZOOM_STEPS.indexOf(prev);
+          return ZOOM_STEPS[(idx + 1) % ZOOM_STEPS.length] ?? 1;
+        });
+      } else if (event.key === '+' || event.key === '=') {
+        event.preventDefault();
+        setZoom((prev) => {
+          const idx = ZOOM_STEPS.indexOf(prev);
+          return ZOOM_STEPS[Math.min(ZOOM_STEPS.length - 1, idx + 1)] ?? 2;
+        });
+      } else if (event.key === '-') {
+        event.preventDefault();
+        setZoom((prev) => {
+          const idx = ZOOM_STEPS.indexOf(prev);
+          return ZOOM_STEPS[Math.max(0, idx - 1)] ?? 1;
+        });
+      } else if (lower === 'w') {
+        event.preventDefault();
+        setContrastPreset((prev) => {
+          const idx = CONTRAST_STEPS.indexOf(prev);
+          return CONTRAST_STEPS[(idx + 1) % CONTRAST_STEPS.length] ?? 'default';
+        });
+      } else if (lower === 'i') {
+        event.preventDefault();
+        setInverted((v) => !v);
+      } else if (event.key === '0') {
+        event.preventDefault();
+        setZoom(1);
+        setContrastPreset('default');
+        setInverted(false);
       } else if (event.key === 'Enter' && !readOnly) {
         const target = event.target as HTMLElement | null;
         if (target?.tagName !== 'BUTTON') {

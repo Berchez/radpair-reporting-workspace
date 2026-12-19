@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   ApiClientError,
+  fetchStudies,
   fetchStudyDetail,
   saveStudyReport,
   signStudyReport,
@@ -62,6 +63,14 @@ export function useReportWorkspace(studyId: string) {
 
   const [narrowRibbonCollapsed, setNarrowRibbonCollapsed] = useState(false);
   const [mobileTab, setMobileTab] = useState<'report' | 'images'>('report');
+  const [nextUnreadState, setNextUnreadState] = useState<{
+    forStudyId: string;
+    study: {
+      id: string;
+      description: string;
+      accessionNumber: string;
+    } | null;
+  }>({ forStudyId: studyId, study: null });
   const [confirmedState, setConfirmedState] = useState<{
     studyId: string;
     signatures: string[];
@@ -541,6 +550,51 @@ export function useReportWorkspace(studyId: string) {
     setReloadToken((n) => n + 1);
   }, []);
 
+  // Resolve next unread study once the current report is signed so radiologists can jump straight ahead
+  const isReportSigned = report?.status === 'signed';
+  const nextUnreadStudy =
+    isReportSigned && nextUnreadState.forStudyId === studyId
+      ? nextUnreadState.study
+      : null;
+
+  useEffect(() => {
+    if (!isReportSigned) return;
+
+    const controller = new AbortController();
+    let active = true;
+
+    fetchStudies({ status: 'unread', signal: controller.signal })
+      .then((unreadList) => {
+        if (!active) return;
+        const candidate = unreadList.find((item) => item.id !== studyId);
+        setNextUnreadState({
+          forStudyId: studyId,
+          study: candidate
+            ? {
+                id: candidate.id,
+                description: candidate.description,
+                accessionNumber: candidate.accessionNumber,
+              }
+            : null,
+        });
+      })
+      .catch(() => {
+        if (active) {
+          setNextUnreadState({ forStudyId: studyId, study: null });
+        }
+      });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [isReportSigned, studyId]);
+
+  const handleOpenNextUnread = useCallback(() => {
+    if (!nextUnreadStudy) return;
+    router.push(`/studies/${nextUnreadStudy.id}`);
+  }, [nextUnreadStudy, router]);
+
   const anyModalOpen =
     lightboxIndex !== null ||
     isKeyImagePickerOpen ||
@@ -562,6 +616,20 @@ export function useReportWorkspace(studyId: string) {
         return;
       }
 
+      if (mod && event.shiftKey && event.key.toLowerCase() === 'v') {
+        if (images.length > 0) {
+          event.preventDefault();
+          setLightboxIndex(0);
+        }
+        return;
+      }
+
+      if (mod && event.shiftKey && event.key.toLowerCase() === 'l') {
+        event.preventDefault();
+        setShowLateralityPopover((open) => !open);
+        return;
+      }
+
       if (mod && event.shiftKey && event.key === 'Enter') {
         if (statusRef.current !== 'signed' && !conflictRef.current) {
           event.preventDefault();
@@ -577,6 +645,14 @@ export function useReportWorkspace(studyId: string) {
         return;
       }
 
+      if (event.altKey && event.key === 'ArrowRight') {
+        if (statusRef.current === 'signed' && nextUnreadStudy) {
+          event.preventDefault();
+          router.push(`/studies/${nextUnreadStudy.id}`);
+        }
+        return;
+      }
+
       if (isEditableKeyboardTarget(event.target)) {
         return;
       }
@@ -584,6 +660,14 @@ export function useReportWorkspace(studyId: string) {
       if (!mod && !event.altKey && event.key === '?') {
         event.preventDefault();
         setShowShortcutsModal((open) => !open);
+        return;
+      }
+
+      if (!mod && !event.altKey && event.key.toLowerCase() === 'v') {
+        if (images.length > 0) {
+          event.preventDefault();
+          setLightboxIndex(0);
+        }
         return;
       }
 
@@ -595,7 +679,7 @@ export function useReportWorkspace(studyId: string) {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [anyModalOpen, handleBackToWorklist]);
+  }, [anyModalOpen, handleBackToWorklist, images.length, nextUnreadStudy, router]);
 
   const handleConfirmCheck = useCallback(
     (signature: string) => {
@@ -694,6 +778,7 @@ export function useReportWorkspace(studyId: string) {
     showShortcutsModal,
     narrowRibbonCollapsed,
     mobileTab,
+    nextUnreadStudy,
     placedImageIds,
     activeVerifyChecks,
     activeNoteChecks,
@@ -717,6 +802,7 @@ export function useReportWorkspace(studyId: string) {
     handleConfirmCheck,
     handleUndoConfirmCheck,
     handleLocateCheck,
+    handleOpenNextUnread,
     handleRetryLoad,
   };
 }

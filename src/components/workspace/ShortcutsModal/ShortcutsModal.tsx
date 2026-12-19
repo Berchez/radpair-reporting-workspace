@@ -10,14 +10,17 @@ export interface ShortcutsModalProps {
 
 const SHORTCUTS: Array<[string, string]> = [
   ['Insert key image at cursor', 'Ctrl/Cmd + Shift + K'],
+  ['Inspect study images (Lightbox)', 'Ctrl/Cmd + Shift + V'],
+  ['Lightbox tools (Zoom / W-L / Invert / Reset)', 'Z / W / I / 0'],
+  ['Toggle clinical verification checks', 'Ctrl/Cmd + Shift + L'],
   ['Move selected key image up / down', 'Alt + ↑ / Alt + ↓'],
   ['Sign report (opens confirmation)', 'Ctrl/Cmd + Shift + Enter'],
+  ['Open next unread study (after signing)', 'Alt + →'],
   ['Toggle narrow image strip', 'I (outside text input)'],
-  ['Open image viewer navigation', '← / →, Enter to insert, Esc'],
   ['Format bold / italic / underline', 'Ctrl/Cmd + B / I / U'],
   ['Undo / Redo', 'Ctrl/Cmd + Z / Ctrl/Cmd + Shift + Z'],
   ['Return to worklist', 'Alt + ←'],
-  ['Leave editor focus (for ? / I)', 'Esc'],
+  ['Leave editor focus (for ? / I / V)', 'Esc'],
   ['Show or hide this guide', '?'],
 ];
 

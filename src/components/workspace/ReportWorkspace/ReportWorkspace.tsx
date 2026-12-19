@@ -4,6 +4,7 @@ import Link from 'next/link';
 import {
   AlertCircle,
   ArrowLeft,
+  ArrowRight,
   FileCheck2,
   RefreshCw,
 } from 'lucide-react';
@@ -50,6 +51,7 @@ export function ReportWorkspace({ studyId }: ReportWorkspaceProps) {
     showShortcutsModal,
     narrowRibbonCollapsed,
     mobileTab,
+    nextUnreadStudy,
     placedImageIds,
     activeVerifyChecks,
     activeNoteChecks,
@@ -73,6 +75,7 @@ export function ReportWorkspace({ studyId }: ReportWorkspaceProps) {
     handleConfirmCheck,
     handleUndoConfirmCheck,
     handleLocateCheck,
+    handleOpenNextUnread,
     handleRetryLoad,
   } = useReportWorkspace(studyId);
 
@@ -251,12 +254,29 @@ export function ReportWorkspace({ studyId }: ReportWorkspaceProps) {
               data-signed-banner=""
               className="border-b border-[var(--status-signed-border)] bg-[var(--status-signed-bg)] px-4 py-2.5 sm:px-6"
             >
-              <div className="mx-auto flex max-w-[760px] items-center gap-2 text-xs font-medium text-[var(--status-signed)]">
-                <FileCheck2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>
-                  Signed on {formatSignedDateTime(report.signedAt)} — finalized
-                  read-only clinical record.
-                </span>
+              <div className="mx-auto flex max-w-[760px] flex-wrap items-center justify-between gap-2 text-xs font-medium text-[var(--status-signed)]">
+                <div className="flex items-center gap-2">
+                  <FileCheck2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>
+                    Signed on {formatSignedDateTime(report.signedAt)} — finalized
+                    read-only clinical record.
+                  </span>
+                </div>
+                {nextUnreadStudy ? (
+                  <button
+                    type="button"
+                    data-next-unread-study={nextUnreadStudy.id}
+                    onClick={handleOpenNextUnread}
+                    title={`Open next unread study: ${nextUnreadStudy.description} (Alt+Right)`}
+                    className="inline-flex items-center gap-1.5 rounded border border-[var(--status-signed-border)] bg-[var(--surface-panel)] px-2.5 py-1 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--accent-primary)] hover:bg-[var(--surface-hover)]"
+                  >
+                    <span>Next unread</span>
+                    <kbd className="hidden font-mono text-[10px] text-[var(--ink-muted)] sm:inline">
+                      Alt+→
+                    </kbd>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                ) : null}
               </div>
             </div>
           ) : null}

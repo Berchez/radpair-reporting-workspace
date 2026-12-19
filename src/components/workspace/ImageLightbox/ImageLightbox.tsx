@@ -85,6 +85,7 @@ export function ImageLightbox(props: ImageLightboxProps) {
             onClick={handleCycleZoom}
             data-lightbox-zoom={zoom}
             aria-label={`Zoom level ${zoom}x`}
+            title="Cycle zoom (Z or +/-)"
             className={`inline-flex h-8 items-center gap-1.5 rounded border px-2.5 text-xs font-medium transition-colors ${
               zoom !== 1
                 ? 'border-[#38bdf8] bg-[#132839] text-[#eef3fa]'
@@ -100,6 +101,7 @@ export function ImageLightbox(props: ImageLightboxProps) {
             onClick={handleCycleContrast}
             data-lightbox-contrast={contrastPreset}
             aria-label={`Window level preset: ${CONTRAST_LABELS[contrastPreset]}`}
+            title="Cycle Window/Level preset (W)"
             className={`hidden h-8 items-center gap-1.5 rounded border px-2.5 text-xs font-medium transition-colors sm:inline-flex ${
               contrastPreset !== 'default'
                 ? 'border-[#38bdf8] bg-[#132839] text-[#eef3fa]'
@@ -115,6 +117,7 @@ export function ImageLightbox(props: ImageLightboxProps) {
             onClick={handleToggleInvert}
             aria-pressed={inverted}
             aria-label={inverted ? 'Disable inverted grayscale' : 'Invert grayscale'}
+            title="Invert grayscale (I)"
             data-lightbox-invert={inverted ? 'true' : 'false'}
             className={`inline-flex h-8 items-center gap-1.5 rounded border px-2.5 text-xs font-medium transition-colors ${
               inverted
@@ -131,6 +134,7 @@ export function ImageLightbox(props: ImageLightboxProps) {
               type="button"
               onClick={handleResetView}
               aria-label="Reset image adjustments"
+              title="Reset view (0)"
               className="inline-flex h-8 items-center gap-1 rounded border border-[var(--border-pacs)] bg-[var(--surface-film)] px-2 text-xs text-[var(--ink-on-pacs-muted)] hover:bg-[var(--surface-film-hover)] hover:text-[var(--ink-on-pacs)]"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -208,11 +212,15 @@ export function ImageLightbox(props: ImageLightboxProps) {
           {currentImage.defaultCaption}
         </p>
         <p className="shrink-0 text-[var(--ink-on-pacs-muted)]">
-          <kbd className="font-mono text-[11px]">←</kbd> /{' '}
-          <kbd className="font-mono text-[11px]">→</kbd> navigate,{' '}
+          <kbd className="font-mono text-[11px]">←</kbd>/
+          <kbd className="font-mono text-[11px]">→</kbd> nav ·{' '}
+          <kbd className="font-mono text-[11px]">Z</kbd> zoom ·{' '}
+          <kbd className="font-mono text-[11px]">W</kbd> W/L ·{' '}
+          <kbd className="font-mono text-[11px]">I</kbd> invert ·{' '}
+          <kbd className="font-mono text-[11px]">0</kbd> reset ·{' '}
           {!props.readOnly ? (
             <>
-              <kbd className="font-mono text-[11px]">Enter</kbd> insert,{' '}
+              <kbd className="font-mono text-[11px]">Enter</kbd> insert ·{' '}
             </>
           ) : null}
           <kbd className="font-mono text-[11px]">Esc</kbd> close
