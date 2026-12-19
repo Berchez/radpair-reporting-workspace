@@ -20,6 +20,11 @@ import {
   findInitialCursorPos,
   normalizeTipTapDocument,
 } from '@/components/editor/ReportEditor/reportEditor.utils';
+import {
+  CONFIRMED_CHECKS_STORAGE_KEY,
+  readConfirmedCheckSignatures,
+  writeConfirmedCheckSignatures,
+} from '@/components/workspace/ReportWorkspace/reportWorkspace.utils';
 import { reportDocumentSchema } from '@/lib/validation';
 import type { StudyListItem } from '@/lib/types';
 
@@ -313,5 +318,40 @@ describe('component pure utility modules', () => {
     expect(confirmed.activeVerify).toHaveLength(0);
     expect(confirmed.activeNotes).toHaveLength(1);
     expect(confirmed.confirmed).toHaveLength(1);
+  });
+
+  it('persists and clears confirmed check signatures safely per studyId', () => {
+    const store = new Map<string, string>();
+    const prevWindow = globalThis.window;
+    Object.defineProperty(globalThis, 'window', {
+      configurable: true,
+      value: {
+        localStorage: {
+          getItem: (k: string) => store.get(k) ?? null,
+          setItem: (k: string, v: string) => {
+            store.set(k, v);
+          },
+        },
+      },
+    });
+
+    try {
+      expect(readConfirmedCheckSignatures('study-01')).toEqual([]);
+      writeConfirmedCheckSignatures('study-01', ['sig-a', 'sig-b']);
+      expect(readConfirmedCheckSignatures('study-01')).toEqual([
+        'sig-a',
+        'sig-b',
+      ]);
+      expect(readConfirmedCheckSignatures('study-02')).toEqual([]);
+
+      writeConfirmedCheckSignatures('study-01', []);
+      expect(readConfirmedCheckSignatures('study-01')).toEqual([]);
+      expect(store.get(CONFIRMED_CHECKS_STORAGE_KEY)).toBe('{}');
+    } finally {
+      Object.defineProperty(globalThis, 'window', {
+        configurable: true,
+        value: prevWindow,
+      });
+    }
   });
 });

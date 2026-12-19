@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { KeyImagePickerModal } from '@/components/editor/KeyImagePickerModal';
 import { ReportEditor } from '@/components/editor/ReportEditor';
+import { ClinicalCheckBanner } from '@/components/workspace/ClinicalCheckBanner';
 import { ConflictBanner } from '@/components/workspace/ConflictBanner';
 import { FilmRail } from '@/components/workspace/FilmRail';
 import { ImageLightbox } from '@/components/workspace/ImageLightbox';
@@ -300,6 +301,19 @@ export function ReportWorkspace({ studyId }: ReportWorkspaceProps) {
                 </button>
               </div>
             </div>
+          ) : null}
+
+          {/* Inline clinical verification banner (yields when full panel is open or report is signed) */}
+          {!isSigned &&
+          !showLateralityPopover &&
+          activeVerifyChecks.length > 0 ? (
+            <ClinicalCheckBanner
+              activeVerify={activeVerifyChecks}
+              noteCount={activeNoteChecks.length}
+              onLocate={handleLocateCheck}
+              onConfirm={handleConfirmCheck}
+              onOpenAll={() => setShowLateralityPopover(true)}
+            />
           ) : null}
 
           {/* Deterministic clinical checks advisory panel */}

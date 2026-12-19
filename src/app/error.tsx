@@ -47,7 +47,7 @@ export default function GlobalAppError({
           role="alert"
           className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--surface-panel)] p-6"
         >
-          <div className="flex items-center gap-2 text-[var(--status-danger-text)]">
+          <div className="flex items-center gap-2 text-[var(--signal-danger)]">
             <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span className="font-mono text-xs font-medium">
               Workspace error
@@ -76,7 +76,7 @@ export default function GlobalAppError({
             </button>
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 rounded border border-[var(--border-strong)] bg-[var(--surface-panel-elevated)] px-3 py-1.5 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:bg-[var(--surface-hover)]"
+              className="inline-flex items-center gap-1.5 rounded border border-[var(--border-strong)] bg-[var(--surface-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:bg-[var(--surface-hover)]"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               Back to worklist

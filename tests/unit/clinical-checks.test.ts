@@ -331,6 +331,79 @@ describe('runClinicalChecks (deterministic advisory engine)', () => {
     expect(issues1[0]!.signature).not.toBe(issues2[0]!.signature);
   });
 
+  it('flags out-of-scale dictation measurements while ignoring plausible sizes and patient height', () => {
+    const extremeCmDoc = makeDoc({
+      findings: 'Well-circumscribed 45 cm arachnoid cyst in the left temporal fossa.',
+      impression: 'Arachnoid cyst.',
+    });
+    const cmIssues = runClinicalChecks(makeStudy(), extremeCmDoc);
+    expect(
+      cmIssues.some(
+        (i) => i.id.startsWith('measurement-scale-') && i.matchedTerm === '45 cm',
+      ),
+    ).toBe(true);
+
+    const extremeMmDoc = makeDoc({
+      findings: 'Tiny 0.02 mm focus of signal abnormality.',
+      impression: 'Nonspecific focus.',
+    });
+    expect(
+      runClinicalChecks(makeStudy(), extremeMmDoc).some((i) =>
+        i.id.startsWith('measurement-scale-'),
+      ),
+    ).toBe(true);
+
+    const plausibleDoc = makeDoc({
+      findings:
+        'Patient height 172 cm. Unremarkable ventricles with a 1.4 cm pineal cyst and 6 mm mucosal thickening.',
+      impression: 'Benign pineal cyst.',
+    });
+    expect(
+      runClinicalChecks(makeStudy(), plausibleDoc).filter((i) =>
+        i.id.startsWith('measurement-scale-'),
+      ),
+    ).toEqual([]);
+  });
+
+  it('flags orphan Figure N and generic key image references when corresponding images are not placed', () => {
+    const missingFig2Doc = makeDoc({
+      findings: 'Meniscal tear best demonstrated on Figure 2.',
+      captions: ['Sagittal view of medial meniscus.'],
+      impression: 'Medial meniscal tear.',
+    });
+    const kneeStudy = makeStudy({
+      bodyPart: 'Right Knee',
+      description: 'MRI Right Knee without contrast',
+      laterality: 'right',
+    });
+    expect(
+      runClinicalChecks(kneeStudy, missingFig2Doc).some(
+        (i) => i.id.startsWith('orphan-figure-') && i.matchedTerm === 'Figure 2',
+      ),
+    ).toBe(true);
+
+    const validFig1Doc = makeDoc({
+      findings: 'Meniscal tear best demonstrated on Figure 1.',
+      captions: ['Sagittal view of medial meniscus.'],
+      impression: 'Medial meniscal tear.',
+    });
+    expect(
+      runClinicalChecks(kneeStudy, validFig1Doc).filter((i) =>
+        i.id.startsWith('orphan-'),
+      ),
+    ).toEqual([]);
+
+    const genericMissingDoc = makeDoc({
+      findings: 'Small joint effusion, see key image for details.',
+      impression: 'Small joint effusion.',
+    });
+    expect(
+      runClinicalChecks(kneeStudy, genericMissingDoc).some((i) =>
+        i.id.startsWith('orphan-key-image-ref-'),
+      ),
+    ).toBe(true);
+  });
+
   it('Review Focus #1: produces ZERO false positives across all 10 seeded studies (only study-01 flags its intentional laterality mismatch)', () => {
     for (const bundle of SEED_STUDIES) {
       const issues = runClinicalChecks(

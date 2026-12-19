@@ -28,6 +28,7 @@ interface ExtractedDoc {
   findingsLines: ExtractedLine[];
   impressionLines: ExtractedLine[];
   impressionHeadingBlockIndex: number | null;
+  keyImageCount: number;
   blankCaptions: Array<{ index: number; imageId: string; blockIndex: number }>;
 }
 
@@ -53,6 +54,16 @@ const HEDGING_PATTERN =
 
 const PLACEHOLDER_PATTERN =
   /(\[[^\]\n]{1,40}\]|<<<[^>\n]{1,40}>>>|<{2,}[^>\n]{0,30}>{2,}|_{3,}|\b(?:TBD|FIXME|XXX)\b)/;
+
+const MEASUREMENT_PATTERN =
+  /\b(\d+(?:\.\d+)?)\s*(cm|centimeters?|mm|millimeters?)\b/gi;
+
+const HEIGHT_CONTEXT_PATTERN = /\b(height|tall|stature|patient\s+measures)\b/i;
+
+const FIGURE_NUMBER_REF_PATTERN = /\b(?:Figure|Fig\.?)\s*(\d{1,2})\b/gi;
+
+const GENERIC_KEY_IMAGE_REF_PATTERN =
+  /\b(?:see|shown\s+(?:on|in)|annotated\s+(?:on|in)|depicted\s+(?:on|in))\s+(?:the\s+)?key\s+images?\b/i;
 
 // Strictly distant anatomy dictionaries — overlapping adjacent bones (e.g., femur, spine)
 // are deliberately omitted so legitimate neighboring mentions never create false positives.
@@ -255,6 +266,7 @@ function extractDocument(doc: ReportDocument): ExtractedDoc {
     findingsLines,
     impressionLines,
     impressionHeadingBlockIndex,
+    keyImageCount: keyImageCounter,
     blankCaptions,
   };
 }
@@ -369,8 +381,10 @@ export function runClinicalChecks(
     !/\bwith\s+and\s+without\b/i.test(study.description);
 
   const wrongModalityPatterns = getWrongModalityPatterns(study.modality);
+  const cmThreshold =
+    studyRegion === 'chest' || studyRegion === 'abdomen_pelvis' ? 40 : 25;
 
-  // 2–4 & 6a: Line-level rules across Findings, Impression, body sections, and captions
+  // 2–4 & 6a/6c/6d: Line-level rules across Findings, Impression, body sections, and captions
   for (const line of extracted.lines) {
     if (IGNORED_SECTIONS_PATTERN.test(line.section.trim())) {
       continue;
@@ -401,6 +415,89 @@ export function runClinicalChecks(
     for (const clause of splitClauses(line.text)) {
       const isComparisonOrHistory =
         HISTORY_OR_COMPARISON_CLAUSE_PATTERN.test(clause);
+
+      // 6c. Out-of-scale dictation measurements (e.g., "45 cm" instead of "45 mm", or "0.02 mm")
+      if (!isComparisonOrHistory && !HEIGHT_CONTEXT_PATTERN.test(clause)) {
+        for (const m of clause.matchAll(MEASUREMENT_PATTERN)) {
+          const numeric = Number.parseFloat(m[1] ?? '');
+          const rawUnit = (m[2] ?? '').toLowerCase();
+          if (!Number.isFinite(numeric) || numeric <= 0) continue;
+
+          const isExtremeCm =
+            rawUnit.startsWith('cm') || rawUnit.startsWith('centimeter')
+              ? numeric >= cmThreshold
+              : false;
+          const isExtremeMm =
+            rawUnit.startsWith('mm') || rawUnit.startsWith('millimeter')
+              ? numeric <= 0.05
+              : false;
+
+          if (isExtremeCm || isExtremeMm) {
+            const matchedPhrase = m[0];
+            const excerpt = truncateExcerpt(clause);
+            const id = `measurement-scale-${sectionSlug}-${line.blockIndex}-${matchedPhrase.toLowerCase().replace(/\s+/g, '')}`;
+            pushUnique({
+              id,
+              signature: makeSignature(id, excerpt),
+              category: 'completeness',
+              severity: 'verify',
+              title: `Verify measurement unit in ${line.section}`,
+              detail: `${line.section} states "${matchedPhrase}" ("${excerpt}"). Please confirm the unit (cm vs. mm) is intended.`,
+              section: line.section,
+              matchedTerm: matchedPhrase,
+              blockIndex: line.blockIndex,
+              imageId: line.imageId,
+            });
+          }
+        }
+      }
+
+      // 6d. Orphan Figure N or "see key image" references when image isn't placed
+      if (!isComparisonOrHistory && !line.imageId) {
+        for (const figMatch of clause.matchAll(FIGURE_NUMBER_REF_PATTERN)) {
+          const figNum = Number.parseInt(figMatch[1] ?? '', 10);
+          if (Number.isFinite(figNum) && figNum > extracted.keyImageCount) {
+            const matchedPhrase = figMatch[0];
+            const excerpt = truncateExcerpt(clause);
+            const id = `orphan-figure-${sectionSlug}-${figNum}`;
+            const countText =
+              extracted.keyImageCount === 0
+                ? 'no key images are currently placed'
+                : `only ${extracted.keyImageCount} key image${extracted.keyImageCount === 1 ? ' is' : 's are'} currently placed`;
+            pushUnique({
+              id,
+              signature: makeSignature(id, `${excerpt}|${extracted.keyImageCount}`),
+              category: 'completeness',
+              severity: 'verify',
+              title: `Verify "${matchedPhrase}" reference in ${line.section}`,
+              detail: `${line.section} references "${matchedPhrase}", but ${countText} in this report ("${excerpt}"). Please insert the figure or confirm the numbering.`,
+              section: line.section,
+              matchedTerm: matchedPhrase,
+              blockIndex: line.blockIndex,
+            });
+          }
+        }
+
+        if (extracted.keyImageCount === 0) {
+          const genericImgMatch = clause.match(GENERIC_KEY_IMAGE_REF_PATTERN);
+          if (genericImgMatch) {
+            const matchedPhrase = genericImgMatch[0];
+            const excerpt = truncateExcerpt(clause);
+            const id = `orphan-key-image-ref-${sectionSlug}`;
+            pushUnique({
+              id,
+              signature: makeSignature(id, excerpt),
+              category: 'completeness',
+              severity: 'verify',
+              title: `Verify key image reference in ${line.section}`,
+              detail: `${line.section} mentions "${matchedPhrase}", but no key images are currently placed in this report. Please place an image or confirm this is intended.`,
+              section: line.section,
+              matchedTerm: matchedPhrase,
+              blockIndex: line.blockIndex,
+            });
+          }
+        }
+      }
 
       // 2. Distant body-part / anatomy mismatch
       if (!isComparisonOrHistory && distantRegions.length > 0) {

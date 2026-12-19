@@ -1,6 +1,7 @@
 'use client';
 
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
+import { TextSelection } from '@tiptap/pm/state';
 import { EditorContent } from '@tiptap/react';
 import {
   Bold,
@@ -26,7 +27,11 @@ import { LOCATE_HIGHLIGHT_KEY, useReportEditor } from './useReportEditor';
 export interface ReportEditorHandle {
   insertKeyImageAtCursor: (image: StudyImage) => void;
   focusEditor: () => void;
-  locateBlock: (blockIndex: number, focusCaption?: boolean) => void;
+  locateBlock: (
+    blockIndex: number,
+    focusCaption?: boolean,
+    matchedTerm?: string,
+  ) => void;
 }
 
 export interface ReportEditorProps {
@@ -143,7 +148,11 @@ export const ReportEditor = forwardRef<ReportEditorHandle, ReportEditorProps>(
         focusEditor: () => {
           editor?.commands.focus();
         },
-        locateBlock: (blockIndex: number, focusCaption = false) => {
+        locateBlock: (
+          blockIndex: number,
+          focusCaption = false,
+          matchedTerm?: string,
+        ) => {
           if (!editor || editor.isDestroyed) return;
           if (blockIndex < 0 || blockIndex >= editor.state.doc.childCount) {
             return;
@@ -154,9 +163,40 @@ export const ReportEditor = forwardRef<ReportEditorHandle, ReportEditorProps>(
             locateTimerRef.current = null;
           }
 
-          const highlightTr = editor.state.tr
+          let blockStart = 0;
+          for (let i = 0; i < blockIndex; i += 1) {
+            blockStart += editor.state.doc.child(i).nodeSize;
+          }
+          const blockNode = editor.state.doc.child(blockIndex);
+
+          let highlightTr = editor.state.tr
             .setMeta(LOCATE_HIGHLIGHT_KEY, blockIndex)
             .setMeta('addToHistory', false);
+
+          let selectedExactTerm = false;
+          if (!focusCaption && !readOnly && matchedTerm) {
+            const needle = matchedTerm.trim().toLowerCase();
+            if (needle.length > 0) {
+              blockNode.descendants((node, offset) => {
+                if (selectedExactTerm || !node.isText || !node.text) {
+                  return !selectedExactTerm;
+                }
+                const matchIdx = node.text.toLowerCase().indexOf(needle);
+                if (matchIdx >= 0) {
+                  const from = blockStart + 1 + offset + matchIdx;
+                  const to = from + needle.length;
+                  if (to <= editor.state.doc.content.size) {
+                    highlightTr = highlightTr.setSelection(
+                      TextSelection.create(editor.state.doc, from, to),
+                    );
+                    selectedExactTerm = true;
+                  }
+                }
+                return !selectedExactTerm;
+              });
+            }
+          }
+
           editor.view.dispatch(highlightTr);
 
           const target = editor.view.dom.children[blockIndex] as
@@ -169,6 +209,8 @@ export const ReportEditor = forwardRef<ReportEditorHandle, ReportEditorProps>(
               '[data-key-image-caption]',
             );
             captionInput?.focus({ preventScroll: true });
+          } else if (selectedExactTerm) {
+            editor.view.dom.focus({ preventScroll: true });
           }
 
           locateTimerRef.current = setTimeout(() => {
@@ -182,7 +224,7 @@ export const ReportEditor = forwardRef<ReportEditorHandle, ReportEditorProps>(
           }, 1800);
         },
       }),
-      [editor, insertKeyImageAtCursor],
+      [editor, insertKeyImageAtCursor, readOnly],
     );
 
     const statusStamp =

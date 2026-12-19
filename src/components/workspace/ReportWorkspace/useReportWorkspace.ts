@@ -24,6 +24,8 @@ import {
   AUTOSAVE_DEBOUNCE_MS,
   REPORT_SYNC_CHANNEL,
   isEditableKeyboardTarget,
+  readConfirmedCheckSignatures,
+  writeConfirmedCheckSignatures,
   type ReportSyncMessage,
 } from './reportWorkspace.utils';
 
@@ -135,6 +137,10 @@ export function useReportWorkspace(studyId: string) {
         setSaveError(null);
         setSaveStatus('saved');
         setLoadError(null);
+        setConfirmedState({
+          studyId,
+          signatures: readConfirmedCheckSignatures(studyId),
+        });
         setEditorSyncKey((k) => k + 1);
       })
       .catch((error: unknown) => {
@@ -597,7 +603,9 @@ export function useReportWorkspace(studyId: string) {
       setConfirmedState((prev) => {
         const current = prev.studyId === studyId ? prev.signatures : [];
         if (current.includes(signature)) return prev;
-        return { studyId, signatures: [...current, signature] };
+        const next = [...current, signature];
+        writeConfirmedCheckSignatures(studyId, next);
+        return { studyId, signatures: next };
       });
     },
     [studyId],
@@ -608,10 +616,9 @@ export function useReportWorkspace(studyId: string) {
       if (statusRef.current === 'signed') return;
       setConfirmedState((prev) => {
         if (prev.studyId !== studyId) return prev;
-        return {
-          studyId,
-          signatures: prev.signatures.filter((s) => s !== signature),
-        };
+        const next = prev.signatures.filter((s) => s !== signature);
+        writeConfirmedCheckSignatures(studyId, next);
+        return { studyId, signatures: next };
       });
     },
     [studyId],
@@ -620,7 +627,11 @@ export function useReportWorkspace(studyId: string) {
   const handleLocateCheck = useCallback((issue: ClinicalCheckIssue) => {
     setMobileTab('report');
     const shouldFocusCaption = issue.id.startsWith('blank-caption-');
-    editorRef.current?.locateBlock(issue.blockIndex, shouldFocusCaption);
+    editorRef.current?.locateBlock(
+      issue.blockIndex,
+      shouldFocusCaption,
+      issue.matchedTerm,
+    );
   }, []);
 
   const placedImageIds = useMemo(
