@@ -254,7 +254,6 @@ export function WorklistView() {
                         role="tab"
                         aria-selected={selected}
                         aria-controls="worklist-results-panel"
-                        aria-label={`${tab.label}, ${count} ${count === 1 ? 'study' : 'studies'}`}
                         onClick={() => handleStatusChange(tab.key)}
                         className={`inline-flex min-h-8 items-center gap-1.5 rounded px-2.5 py-1.5 text-xs font-medium transition-colors sm:min-h-0 ${
                           selected
@@ -264,12 +263,15 @@ export function WorklistView() {
                       >
                         <span>{tab.label}</span>
                         <span
-                          aria-hidden="true"
-                          className={`font-mono text-[11px] tabular-nums ${
-                            selected ? 'text-white/85' : 'text-[var(--ink-muted)]'
+                          className={`inline-block min-w-[2ch] text-right font-mono text-[11px] tabular-nums ${
+                            selected ? 'text-white' : 'text-[var(--ink-muted)]'
                           }`}
                         >
                           {count}
+                        </span>
+                        <span className="sr-only">
+                          {' '}
+                          {count === 1 ? 'study' : 'studies'}
                         </span>
                       </button>
                     );
@@ -335,17 +337,43 @@ export function WorklistView() {
                     </button>
                   </div>
                 ) : isLoading ? (
-                  <div
-                    className="divide-y divide-[var(--border-subtle)]"
-                    aria-busy="true"
-                  >
-                    {Array.from({ length: 6 }, (_, idx) => (
-                      <div key={idx} className="flex items-center gap-4 px-4 py-3.5">
-                        <div className="h-11 w-11 animate-pulse rounded bg-[var(--surface-subtle)]" />
-                        <div className="h-4 flex-1 animate-pulse rounded bg-[var(--surface-subtle)]" />
-                        <div className="hidden h-4 w-24 animate-pulse rounded bg-[var(--surface-subtle)] sm:block" />
+                  <div aria-busy="true">
+                    {/* Desktop 10-row skeleton matching real table dimensions to prevent footer CLS */}
+                    <div className="hidden md:block">
+                      <div className="h-[37px] border-b border-[var(--border-subtle)] bg-[var(--surface-subtle)]" />
+                      <div className="divide-y divide-[var(--border-subtle)]">
+                        {Array.from({ length: 10 }, (_, idx) => (
+                          <div
+                            key={idx}
+                            className="flex h-[67px] items-center gap-4 px-4"
+                          >
+                            <div className="h-11 w-11 shrink-0 animate-pulse rounded bg-[var(--surface-subtle)]" />
+                            <div className="flex-1 space-y-2">
+                              <div className="h-4 w-56 animate-pulse rounded bg-[var(--surface-subtle)]" />
+                              <div className="h-3 w-72 animate-pulse rounded bg-[var(--surface-subtle)]" />
+                            </div>
+                            <div className="h-4 w-24 animate-pulse rounded bg-[var(--surface-subtle)]" />
+                            <div className="h-5 w-16 animate-pulse rounded bg-[var(--surface-subtle)]" />
+                          </div>
+                        ))}
                       </div>
-                    ))}
+                    </div>
+                    {/* Mobile 10-card skeleton matching real list dimensions to prevent footer CLS */}
+                    <div className="divide-y divide-[var(--border-subtle)] md:hidden">
+                      {Array.from({ length: 10 }, (_, idx) => (
+                        <div
+                          key={idx}
+                          className="flex h-[98px] items-start gap-3 px-4 py-3.5"
+                        >
+                          <div className="h-12 w-12 shrink-0 animate-pulse rounded bg-[var(--surface-subtle)]" />
+                          <div className="flex-1 space-y-2">
+                            <div className="h-4 w-32 animate-pulse rounded bg-[var(--surface-subtle)]" />
+                            <div className="h-4 w-48 animate-pulse rounded bg-[var(--surface-subtle)]" />
+                            <div className="h-3 w-40 animate-pulse rounded bg-[var(--surface-subtle)]" />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 ) : filteredStudies.length === 0 ? (
                   <div className="px-6 py-12 text-center">
@@ -408,6 +436,8 @@ export function WorklistView() {
                                       <img
                                         src={thumb.imageUrl}
                                         alt=""
+                                        width={44}
+                                        height={44}
                                         aria-hidden="true"
                                         className="h-full w-full object-contain"
                                       />
@@ -482,6 +512,8 @@ export function WorklistView() {
                                   <img
                                     src={thumb.imageUrl}
                                     alt=""
+                                    width={48}
+                                    height={48}
                                     aria-hidden="true"
                                     className="h-full w-full object-contain"
                                   />
@@ -532,7 +564,11 @@ export function WorklistView() {
           </div>
 
           {/* Live desktop PACS Scout Preview panel */}
-          <ScoutPreviewPanel study={selectedStudy} onOpenStudy={openStudy} />
+          <ScoutPreviewPanel
+            study={selectedStudy}
+            isLoading={isLoading}
+            onOpenStudy={openStudy}
+          />
         </div>
       </main>
 
@@ -542,7 +578,7 @@ export function WorklistView() {
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
             <span
               data-db-health={healthStatus}
-              className="inline-flex items-center gap-1.5 text-[var(--ink-secondary)]"
+              className="inline-flex min-w-[156px] items-center gap-1.5 text-[var(--ink-secondary)]"
             >
               <span
                 className={`h-2 w-2 rounded-full ${

@@ -212,7 +212,7 @@ export function useReportEditor({
   }, [editor, readOnly]);
 
   // Focus the editor automatically on desktop/split-screen when opening an editable report
-  // so radiologists can open a study from the worklist and begin typing without touching the mouse.
+  // without scrolling the clinical letterhead out of view (preventing initial CLS).
   useEffect(() => {
     if (!editor || readOnly || hasAutoFocusedRef.current) return;
     hasAutoFocusedRef.current = true;
@@ -233,10 +233,16 @@ export function useReportEditor({
       return;
     }
 
+    const scroller = editor.view.dom.closest<HTMLElement>(
+      '[data-report-scroller]',
+    );
     const target = findInitialCursorPos(editor.state.doc);
+
+    // For populated drafts ("end"), place cursor at start of the document body so focusing
+    // never scrolls the formal clinical letterhead off-screen on initial load.
     const selection =
       target === 'end'
-        ? TextSelection.atEnd(editor.state.doc)
+        ? TextSelection.atStart(editor.state.doc)
         : TextSelection.near(editor.state.doc.resolve(target));
 
     const tr = editor.state.tr
@@ -244,6 +250,10 @@ export function useReportEditor({
       .setMeta('addToHistory', false);
     editor.view.dispatch(tr);
     editor.view.dom.focus({ preventScroll: true });
+
+    if (scroller) {
+      scroller.scrollTop = 0;
+    }
   }, [editor, readOnly]);
 
   useEffect(() => {

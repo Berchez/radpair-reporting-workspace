@@ -6,6 +6,7 @@ import { formatShortTimestamp, getStatusLabel } from '../WorklistView/worklistVi
 
 export interface ScoutPreviewPanelProps {
   study: StudyListItem | null;
+  isLoading?: boolean;
   onOpenStudy: (studyId: string) => void;
 }
 
@@ -30,14 +31,50 @@ function PreviewStatusPill({ status }: { status: ReportStatus }) {
 
 export function ScoutPreviewPanel({
   study,
+  isLoading = false,
   onOpenStudy,
 }: ScoutPreviewPanelProps) {
+  if (isLoading) {
+    return (
+      <aside
+        aria-label="Study scout preview"
+        aria-busy="true"
+        data-scout-preview="loading"
+        className="sticky top-[72px] hidden overflow-hidden rounded-md border border-[var(--border-subtle)] bg-[var(--surface-panel)] lg:block"
+      >
+        <div className="flex h-[39px] items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-4">
+          <div className="h-3.5 w-24 animate-pulse rounded bg-[var(--surface-hover)]" />
+          <div className="h-3.5 w-28 animate-pulse rounded bg-[var(--surface-hover)]" />
+        </div>
+        <div className="border-b border-[var(--border-pacs)] bg-[var(--surface-pacs)] p-2.5">
+          <div className="grid grid-cols-2 gap-2">
+            {Array.from({ length: 4 }, (_, idx) => (
+              <div
+                key={idx}
+                className="aspect-square animate-pulse rounded border border-[var(--border-pacs)] bg-[var(--surface-film)]"
+              />
+            ))}
+          </div>
+        </div>
+        <div className="space-y-3.5 p-4">
+          <div className="space-y-2">
+            <div className="h-4 w-32 animate-pulse rounded bg-[var(--surface-subtle)]" />
+            <div className="h-5 w-48 animate-pulse rounded bg-[var(--surface-subtle)]" />
+          </div>
+          <div className="h-9 animate-pulse rounded bg-[var(--surface-subtle)]" />
+          <div className="h-10 animate-pulse rounded bg-[var(--surface-subtle)]" />
+          <div className="h-9 animate-pulse rounded bg-[var(--surface-subtle)]" />
+        </div>
+      </aside>
+    );
+  }
+
   if (!study) {
     return (
       <aside
         aria-label="Study scout preview"
         data-scout-preview=""
-        className="hidden rounded-md border border-[var(--border-subtle)] bg-[var(--surface-panel)] p-6 text-center lg:block"
+        className="hidden min-h-[220px] rounded-md border border-[var(--border-subtle)] bg-[var(--surface-panel)] p-6 text-center lg:block"
       >
         <p className="text-xs text-[var(--ink-muted)]">
           Select a study from the queue to inspect its scout images.
@@ -88,6 +125,8 @@ export function ScoutPreviewPanel({
               <img
                 src={frame.imageUrl}
                 alt={frame.seriesLabel}
+                width={600}
+                height={600}
                 className="h-full w-full object-contain transition-transform duration-200 group-hover:scale-[1.03]"
               />
               <span className="absolute top-1.5 left-1.5 rounded bg-black/75 px-1.5 py-0.5 font-mono text-[10px] text-[var(--ink-on-pacs)] tabular-nums">

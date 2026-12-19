@@ -589,7 +589,7 @@ test.describe('Radiology Reporting Workspace E2E', () => {
       });
 
       // 4. Filter & search sync to URL query params and persist across reload
-      await worklistPage.getByRole('tab', { name: /^Draft,/ }).click();
+      await worklistPage.getByRole('tab', { name: /^Draft\b/ }).click();
       await expect(worklistPage).toHaveURL(/\?status=draft$/);
 
       const searchInput = worklistPage.getByRole('searchbox', {
@@ -600,7 +600,7 @@ test.describe('Radiology Reporting Workspace E2E', () => {
 
       await worklistPage.reload();
       await expect(
-        worklistPage.getByRole('tab', { name: /^Draft,/ }),
+        worklistPage.getByRole('tab', { name: /^Draft\b/ }),
       ).toHaveAttribute('aria-selected', 'true');
       await expect(
         worklistPage.getByRole('searchbox', { name: 'Filter studies' }),
@@ -612,7 +612,7 @@ test.describe('Radiology Reporting Workspace E2E', () => {
       // Invalid URL query params degrade safely without breaking the queue
       await worklistPage.goto('/?status=invalid&sort=unknown');
       await expect(
-        worklistPage.getByRole('tab', { name: /^All,/ }),
+        worklistPage.getByRole('tab', { name: /^All\b/ }),
       ).toHaveAttribute('aria-selected', 'true');
       await expect(worklistPage.locator('table tbody tr')).toHaveCount(10);
 

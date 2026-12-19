@@ -119,7 +119,9 @@ export function KeyImageNodeView(props: NodeViewProps) {
               <img
                 src={image.imageUrl}
                 alt={caption || image.seriesLabel}
-                className="max-h-64 w-auto rounded object-contain"
+                width={image.width}
+                height={image.height}
+                className="h-64 w-64 max-w-full rounded object-contain"
               />
             </button>
           ) : (

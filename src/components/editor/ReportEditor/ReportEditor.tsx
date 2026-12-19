@@ -354,6 +354,7 @@ export const ReportEditor = forwardRef<ReportEditorHandle, ReportEditorProps>(
 
         {/* Centered clinical report sheet on reading-room studio canvas */}
         <div
+          data-report-scroller=""
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}

@@ -81,19 +81,25 @@ export function ReportWorkspace({ studyId }: ReportWorkspaceProps) {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen flex-col bg-[var(--surface-canvas)]">
-        <div className="h-13 border-b border-[var(--border-subtle)] bg-[var(--surface-header)] px-4 py-3">
+      <div className="flex h-dvh flex-col overflow-hidden bg-[var(--surface-canvas)]">
+        <div className="h-12 shrink-0 border-b border-[var(--border-subtle)] bg-[var(--surface-header)] px-4 py-3 lg:h-13">
           <div className="h-6 w-64 animate-pulse rounded bg-[var(--surface-subtle)]" />
         </div>
-        <div className="flex flex-1">
-          <div className="hidden w-[276px] bg-[var(--surface-pacs)] p-3 lg:block xl:w-[292px]">
-            <div className="space-y-3">
-              <div className="h-40 animate-pulse rounded bg-[var(--surface-film)]" />
-              <div className="h-40 animate-pulse rounded bg-[var(--surface-film)]" />
+        <div className="flex min-h-0 flex-1 overflow-hidden">
+          <div className="hidden w-[276px] shrink-0 border-r border-[var(--border-pacs)] bg-[var(--surface-pacs)] p-2.5 lg:block xl:w-[292px]">
+            <div className="space-y-2.5">
+              <div className="aspect-[4/3] animate-pulse rounded bg-[var(--surface-film)]" />
+              <div className="aspect-[4/3] animate-pulse rounded bg-[var(--surface-film)]" />
+              <div className="aspect-[4/3] animate-pulse rounded bg-[var(--surface-film)]" />
             </div>
           </div>
-          <div className="flex-1 p-8">
-            <div className="mx-auto h-96 max-w-[760px] animate-pulse rounded border border-[var(--border-subtle)] bg-[var(--surface-panel)]" />
+          <div className="flex min-w-0 flex-1 flex-col">
+            <div className="h-11 shrink-0 border-b border-[var(--border-subtle)] bg-[var(--surface-panel)] px-6 py-2">
+              <div className="h-6 w-48 animate-pulse rounded bg-[var(--surface-subtle)]" />
+            </div>
+            <div className="flex-1 overflow-hidden px-4 pt-5 sm:px-8 sm:pt-8">
+              <div className="mx-auto min-h-[720px] max-w-[760px] animate-pulse rounded-md border border-[var(--sheet-border)] bg-[var(--surface-sheet)]" />
+            </div>
           </div>
         </div>
       </div>
