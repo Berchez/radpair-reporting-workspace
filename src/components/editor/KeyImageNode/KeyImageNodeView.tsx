@@ -35,8 +35,8 @@ export function KeyImageNodeView(props: NodeViewProps) {
       className="my-4 select-none"
     >
       <div className="key-image-frame overflow-hidden rounded border border-[var(--sheet-border)] bg-[var(--sheet-subtle)]">
-        {/* Figure header bar (calibrated for the illuminated white report sheet) */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--sheet-border)] bg-white px-3 py-2">
+        {/* Figure header bar */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--sheet-border)] bg-[var(--sheet-card-bg)] px-3 py-2">
           <div className="flex min-w-0 items-center gap-2">
             {isEditable ? (
               <span
@@ -67,7 +67,7 @@ export function KeyImageNodeView(props: NodeViewProps) {
                   disabled={!boundaries.canMoveUp}
                   aria-label="Move key image up"
                   title="Move up (Alt+Up)"
-                  className="rounded p-1.5 text-[var(--sheet-ink-secondary)] hover:bg-[#eef2f6] hover:text-[var(--sheet-ink-primary)] disabled:cursor-not-allowed disabled:opacity-35"
+                  className="rounded p-1.5 text-[var(--sheet-ink-secondary)] hover:bg-[var(--sheet-hover)] hover:text-[var(--sheet-ink-primary)] disabled:cursor-not-allowed disabled:opacity-35"
                 >
                   <ArrowUp className="h-3.5 w-3.5" />
                 </button>
@@ -77,7 +77,7 @@ export function KeyImageNodeView(props: NodeViewProps) {
                   disabled={!boundaries.canMoveDown}
                   aria-label="Move key image down"
                   title="Move down (Alt+Down)"
-                  className="rounded p-1.5 text-[var(--sheet-ink-secondary)] hover:bg-[#eef2f6] hover:text-[var(--sheet-ink-primary)] disabled:cursor-not-allowed disabled:opacity-35"
+                  className="rounded p-1.5 text-[var(--sheet-ink-secondary)] hover:bg-[var(--sheet-hover)] hover:text-[var(--sheet-ink-primary)] disabled:cursor-not-allowed disabled:opacity-35"
                 >
                   <ArrowDown className="h-3.5 w-3.5" />
                 </button>
@@ -88,7 +88,7 @@ export function KeyImageNodeView(props: NodeViewProps) {
               onClick={handleInspect}
               aria-label="View enlarged key image"
               title="View larger"
-              className="rounded p-1.5 text-[var(--sheet-ink-secondary)] hover:bg-[#eef2f6] hover:text-[var(--sheet-ink-primary)]"
+              className="rounded p-1.5 text-[var(--sheet-ink-secondary)] hover:bg-[var(--sheet-hover)] hover:text-[var(--sheet-ink-primary)]"
             >
               <Maximize2 className="h-3.5 w-3.5" />
             </button>
@@ -98,7 +98,7 @@ export function KeyImageNodeView(props: NodeViewProps) {
                 onClick={handleDelete}
                 aria-label="Remove key image from report"
                 title="Remove from report"
-                className="rounded p-1.5 text-[var(--sheet-ink-secondary)] hover:bg-[#fef2f2] hover:text-[#b91c1c]"
+                className="rounded p-1.5 text-[var(--sheet-ink-secondary)] hover:bg-[var(--signal-danger-bg)] hover:text-[var(--signal-danger)]"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
@@ -130,7 +130,7 @@ export function KeyImageNodeView(props: NodeViewProps) {
         </div>
 
         {/* Inline clinical caption */}
-        <figcaption className="border-t border-[var(--sheet-border)] bg-white px-3 py-2">
+        <figcaption className="border-t border-[var(--sheet-border)] bg-[var(--sheet-card-bg)] px-3 py-2">
           {isEditable ? (
             <label className="flex items-center gap-2">
               <span className="shrink-0 text-xs font-medium text-[var(--sheet-ink-secondary)]">
@@ -145,7 +145,7 @@ export function KeyImageNodeView(props: NodeViewProps) {
                 onKeyDown={handleCaptionKeyDown}
                 onMouseDown={(event) => event.stopPropagation()}
                 placeholder="Describe the finding shown in this image"
-                className="w-full rounded border border-transparent bg-transparent px-1.5 py-1 text-xs text-[var(--sheet-ink-primary)] placeholder:text-[var(--sheet-ink-muted)] hover:border-[var(--sheet-border)] focus:border-[#0f766e] focus:bg-white focus:outline-none"
+                className="w-full rounded border border-transparent bg-transparent px-1.5 py-1 text-xs text-[var(--sheet-ink-primary)] placeholder:text-[var(--sheet-ink-muted)] hover:border-[var(--sheet-border)] focus:border-[var(--accent-focus)] focus:bg-[var(--surface-sheet)] focus:outline-none"
               />
             </label>
           ) : (

@@ -233,16 +233,19 @@ export const ReportEditor = forwardRef<ReportEditorHandle, ReportEditorProps>(
       reportStatus === 'signed'
         ? {
             label: 'Signed',
-            classes: 'border-[#0f766e]/35 bg-[#edfcf8] text-[#0f766e]',
+            classes:
+              'border-[var(--status-signed-border)] bg-[var(--status-signed-bg)] text-[var(--status-signed)]',
           }
         : reportStatus === 'draft'
           ? {
               label: 'Draft',
-              classes: 'border-[#cbd5e1] bg-[#f8fafc] text-[#334155]',
+              classes:
+                'border-[var(--sheet-border-strong)] bg-[var(--sheet-subtle)] text-[var(--sheet-ink-secondary)]',
             }
           : {
               label: 'Unread',
-              classes: 'border-[#cbd5e1] bg-[#f8fafc] text-[#475569]',
+              classes:
+                'border-[var(--sheet-border-strong)] bg-[var(--sheet-subtle)] text-[var(--sheet-ink-muted)]',
             };
 
     return (
@@ -349,18 +352,18 @@ export const ReportEditor = forwardRef<ReportEditorHandle, ReportEditorProps>(
           </div>
         ) : null}
 
-        {/* Centered illuminated clinical report sheet on reading-room studio canvas */}
+        {/* Centered clinical report sheet on reading-room studio canvas */}
         <div
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
-          className="flex-1 overflow-y-auto bg-[var(--surface-canvas)] px-4 py-6 sm:px-8 sm:py-8"
+          className="flex-1 overflow-y-auto bg-[var(--surface-canvas)] px-4 pt-5 pb-16 sm:px-8 sm:pt-8 sm:pb-12"
         >
           <div
             style={{ boxShadow: 'var(--sheet-shadow)' }}
-            className={`mx-auto w-full max-w-[760px] rounded-md border bg-[var(--surface-sheet)] px-6 py-7 text-[var(--sheet-ink-primary)] transition-colors sm:px-10 sm:py-9 ${
+            className={`mx-auto w-full max-w-[760px] rounded-md border bg-[var(--surface-sheet)] px-5 py-6 text-[var(--sheet-ink-primary)] transition-colors sm:px-10 sm:py-9 ${
               isDragOver
-                ? 'border-[#0f766e] ring-2 ring-[#0f766e]/25'
+                ? 'border-[var(--accent-focus)] ring-2 ring-[var(--accent-focus)]/25'
                 : 'border-[var(--sheet-border)]'
             }`}
           >
@@ -406,7 +409,7 @@ export const ReportEditor = forwardRef<ReportEditorHandle, ReportEditorProps>(
             </div>
 
             {isDragOver ? (
-              <div className="mb-4 rounded border border-dashed border-[#0f766e] bg-[#edfcf8] px-3 py-2 text-xs font-medium text-[#0f766e]">
+              <div className="mb-4 rounded border border-dashed border-[var(--accent-focus)] bg-[var(--accent-surface)] px-3 py-2 text-xs font-medium text-[var(--accent-ink)]">
                 Drop image to place it as an inline key image in the report
               </div>
             ) : null}

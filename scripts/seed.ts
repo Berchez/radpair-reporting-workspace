@@ -5,9 +5,15 @@ import { SEED_STUDIES, seedDatabase } from '@/db/seed';
 loadEnv({ path: '.env.local' });
 loadEnv();
 
-seedDatabase()
+const resetReports = process.argv.includes('--reset');
+
+seedDatabase(undefined, { resetReports })
   .then(() => {
-    console.log(`Seeded ${SEED_STUDIES.length} synthetic radiology studies.`);
+    console.log(
+      resetReports
+        ? `Reset and seeded ${SEED_STUDIES.length} synthetic radiology studies.`
+        : `Seeded ${SEED_STUDIES.length} synthetic radiology studies.`,
+    );
   })
   .catch((err) => {
     console.error('Database seed failed:', err);

@@ -30,15 +30,19 @@
   --ink-secondary: #b6c4d8;
   --ink-muted: #91a3be;
 
-  /* Illuminated clinical report sheet (always crisp white medical paper) */
-  --surface-sheet: #ffffff;
-  --sheet-subtle: #f7f9fb;
-  --sheet-border: #dce2ea;
-  --sheet-border-strong: #c2cbd8;
-  --sheet-ink-primary: #141a24;
-  --sheet-ink-secondary: #475569;
-  --sheet-ink-muted: #576577;
+  /* Low-glare dark-mode clinical report sheet (elevated slate gray paper with crisp white prose) */
+  --surface-sheet: #242e3d;
+  --sheet-card-bg: #1b2432;
+  --sheet-subtle: #1c2533;
+  --sheet-hover: #2f3c50;
+  --sheet-border: #36455c;
+  --sheet-border-strong: #4a5c78;
+  --sheet-ink-primary: #f8fafc;
+  --sheet-ink-secondary: #cbd5e1;
+  --sheet-ink-muted: #9aaac2;
   --sheet-shadow: 0 20px 50px -24px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --locate-highlight-bg: rgba(245, 158, 11, 0.24);
+  --locate-highlight-ring: #fbbf24;
 
   /* Signature clinical accents: surgical teal primary + diagnostic cyan focus */
   --accent-primary: #0f766e;
@@ -99,13 +103,17 @@
   --ink-muted: #576577;
 
   --surface-sheet: #ffffff;
+  --sheet-card-bg: #ffffff;
   --sheet-subtle: #f7f9fb;
+  --sheet-hover: #eef2f6;
   --sheet-border: #dbe1ea;
   --sheet-border-strong: #c0cad8;
   --sheet-ink-primary: #141a24;
   --sheet-ink-secondary: #475569;
   --sheet-ink-muted: #576577;
   --sheet-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  --locate-highlight-bg: #fef3c7;
+  --locate-highlight-ring: #f59e0b;
 
   --accent-primary: #0f766e;
   --accent-primary-hover: #0d625c;
@@ -249,8 +257,8 @@ body {
 
 .clinical-locate-highlight {
   border-radius: 0.25rem;
-  background-color: #fef3c7;
-  box-shadow: 0 0 0 2px #f59e0b;
+  background-color: var(--locate-highlight-bg);
+  box-shadow: 0 0 0 2px var(--locate-highlight-ring);
   transition: background-color 220ms ease, box-shadow 220ms ease;
 }
 

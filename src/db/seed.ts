@@ -1,4 +1,5 @@
 import { config as loadEnv } from 'dotenv';
+import { eq } from 'drizzle-orm';
 import type {
   Modality,
   PatientSex,
@@ -627,7 +628,12 @@ export const SEED_STUDIES: SeedStudyBundle[] = [
   },
 ];
 
-export async function seedDatabase(db: AppDatabase = getDb()): Promise<void> {
+export async function seedDatabase(
+  db: AppDatabase = getDb(),
+  options: { resetReports?: boolean } = {},
+): Promise<void> {
+  const { resetReports = false } = options;
+
   for (const study of SEED_STUDIES) {
     await db
       .insert(studies)
@@ -675,5 +681,18 @@ export async function seedDatabase(db: AppDatabase = getDb()): Promise<void> {
         updatedAt: study.report.updatedAt,
       })
       .onConflictDoNothing({ target: reports.studyId });
+
+    if (resetReports) {
+      await db
+        .update(reports)
+        .set({
+          status: study.report.status,
+          content: study.report.content,
+          version: study.report.version,
+          signedAt: study.report.signedAt,
+          updatedAt: study.report.updatedAt,
+        })
+        .where(eq(reports.studyId, study.id));
+    }
   }
 }
