@@ -1,14 +1,9 @@
-import type { ReportRecord } from '@/lib/types';
+export {
+  REPORT_SYNC_CHANNEL,
+  type ReportSyncMessage,
+} from '@/lib/report-sync';
 
-export const REPORT_SYNC_CHANNEL = 'radpair-report-sync';
 export const AUTOSAVE_DEBOUNCE_MS = 700;
-
-export interface ReportSyncMessage {
-  type: 'report-updated';
-  studyId: string;
-  senderId: string;
-  report: ReportRecord;
-}
 
 export function isEditableKeyboardTarget(target: EventTarget | null): boolean {
   if (typeof HTMLElement === 'undefined' || !(target instanceof HTMLElement)) {

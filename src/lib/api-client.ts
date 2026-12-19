@@ -130,6 +130,14 @@ export async function saveStudyReport(
   return data.report;
 }
 
+export async function fetchHealthStatus(
+  signal?: AbortSignal,
+): Promise<{ status: string; database: string }> {
+  return requestJson<{ status: string; database: string }>('/api/health', {
+    signal,
+  });
+}
+
 export async function signStudyReport(
   studyId: string,
   payload: { expectedVersion: number; content?: ReportDocument },

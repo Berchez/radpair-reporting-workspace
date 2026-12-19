@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  applyReportSyncToStudies,
+  buildWorklistQueryString,
   computeStatusCounts,
   filterStudiesLocally,
   getNextSelectedIndex,
+  parseWorklistSearchParams,
+  sortStudies,
 } from '@/components/worklist/WorklistView/worklistView.utils';
 import {
   canOverwriteConflict,
@@ -193,5 +197,74 @@ describe('component pure utility modules', () => {
       child: (i: number) => draftChildren[i]!,
     };
     expect(findInitialCursorPos(draftDoc)).toBe('end');
+  });
+
+  it('parses, serializes, sorts, and applies cross-tab report sync cleanly on worklist items', () => {
+    // Valid URL search params
+    expect(
+      parseWorklistSearchParams(new URLSearchParams('status=draft&q=Knee&sort=accession')),
+    ).toEqual({
+      status: 'draft',
+      query: 'Knee',
+      sort: 'accession',
+    });
+
+    // Invalid status/sort fall back safely and overly long queries are clamped to 100 chars
+    const invalid = parseWorklistSearchParams(
+      new URLSearchParams(`status=bogus&sort=weird&q=${'x'.repeat(140)}`),
+    );
+    expect(invalid.status).toBe('all');
+    expect(invalid.sort).toBe('priority');
+    expect(invalid.query).toHaveLength(100);
+
+    // Default state serializes to empty query string; non-defaults serialize cleanly
+    expect(
+      buildWorklistQueryString({ status: 'all', query: '   ', sort: 'priority' }),
+    ).toBe('');
+    expect(
+      buildWorklistQueryString({ status: 'unread', query: ' Chest ', sort: 'updated' }),
+    ).toBe('status=unread&q=Chest&sort=updated');
+
+    // Sorting modes
+    expect(sortStudies(SAMPLE_STUDIES, 'priority').map((s) => s.id)).toEqual([
+      'study-02',
+      'study-01',
+      'study-06',
+    ]);
+    expect(sortStudies(SAMPLE_STUDIES, 'updated').map((s) => s.id)).toEqual([
+      'study-01',
+      'study-02',
+      'study-06',
+    ]);
+    expect(sortStudies(SAMPLE_STUDIES, 'accession').map((s) => s.id)).toEqual([
+      'study-01',
+      'study-02',
+      'study-06',
+    ]);
+
+    // Cross-tab BroadcastChannel sync updates matching study only when version >= current
+    const synced = applyReportSyncToStudies(SAMPLE_STUDIES, 'study-02', {
+      id: 'rep-02',
+      studyId: 'study-02',
+      status: 'signed',
+      content: { type: 'doc', content: [{ type: 'paragraph' }] },
+      version: 3,
+      signedAt: '2026-12-19T12:00:00Z',
+      updatedAt: '2026-12-19T12:00:00Z',
+    });
+    expect(synced.find((s) => s.id === 'study-02')?.reportStatus).toBe('signed');
+    expect(synced.find((s) => s.id === 'study-02')?.reportVersion).toBe(3);
+
+    // Older version message is ignored (never regresses newer worklist state)
+    const staleIgnored = applyReportSyncToStudies(synced, 'study-02', {
+      id: 'rep-02',
+      studyId: 'study-02',
+      status: 'draft',
+      content: { type: 'doc', content: [{ type: 'paragraph' }] },
+      version: 2,
+      signedAt: null,
+      updatedAt: '2026-12-19T11:00:00Z',
+    });
+    expect(staleIgnored.find((s) => s.id === 'study-02')?.reportStatus).toBe('signed');
   });
 });
