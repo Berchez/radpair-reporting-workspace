@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import type { ReportDocument, StudyImage } from '@/lib/types';
 import { KeyImageContext } from '@/components/editor/KeyImageNode';
-import { useReportEditor } from './useReportEditor';
+import { LOCATE_HIGHLIGHT_KEY, useReportEditor } from './useReportEditor';
 
 export interface ReportEditorHandle {
   insertKeyImageAtCursor: (image: StudyImage) => void;
@@ -105,17 +105,11 @@ export const ReportEditor = forwardRef<ReportEditorHandle, ReportEditorProps>(
     );
 
     const locateTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-    const locatedElRef = useRef<HTMLElement | null>(null);
 
     useEffect(() => {
       return () => {
         if (locateTimerRef.current !== null) {
           clearTimeout(locateTimerRef.current);
-        }
-        if (locatedElRef.current) {
-          locatedElRef.current.classList.remove('clinical-locate-highlight');
-          locatedElRef.current.removeAttribute('data-locate-highlighted');
-          locatedElRef.current = null;
         }
       };
     }, []);
@@ -128,26 +122,27 @@ export const ReportEditor = forwardRef<ReportEditorHandle, ReportEditorProps>(
           editor?.commands.focus();
         },
         locateBlock: (blockIndex: number, focusCaption = false) => {
-          if (!editor) return;
-          const root = editor.view.dom;
-          const target = root.children[blockIndex] as HTMLElement | undefined;
-          if (!target) return;
+          if (!editor || editor.isDestroyed) return;
+          if (blockIndex < 0 || blockIndex >= editor.state.doc.childCount) {
+            return;
+          }
 
           if (locateTimerRef.current !== null) {
             clearTimeout(locateTimerRef.current);
             locateTimerRef.current = null;
           }
-          if (locatedElRef.current) {
-            locatedElRef.current.classList.remove('clinical-locate-highlight');
-            locatedElRef.current.removeAttribute('data-locate-highlighted');
-          }
 
-          target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          target.classList.add('clinical-locate-highlight');
-          target.setAttribute('data-locate-highlighted', 'true');
-          locatedElRef.current = target;
+          const highlightTr = editor.state.tr
+            .setMeta(LOCATE_HIGHLIGHT_KEY, blockIndex)
+            .setMeta('addToHistory', false);
+          editor.view.dispatch(highlightTr);
 
-          if (focusCaption) {
+          const target = editor.view.dom.children[blockIndex] as
+            | HTMLElement
+            | undefined;
+          target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+          if (focusCaption && target) {
             const captionInput = target.querySelector<HTMLInputElement>(
               '[data-key-image-caption]',
             );
@@ -155,10 +150,11 @@ export const ReportEditor = forwardRef<ReportEditorHandle, ReportEditorProps>(
           }
 
           locateTimerRef.current = setTimeout(() => {
-            target.classList.remove('clinical-locate-highlight');
-            target.removeAttribute('data-locate-highlighted');
-            if (locatedElRef.current === target) {
-              locatedElRef.current = null;
+            if (!editor.isDestroyed) {
+              const clearTr = editor.state.tr
+                .setMeta(LOCATE_HIGHLIGHT_KEY, null)
+                .setMeta('addToHistory', false);
+              editor.view.dispatch(clearTr);
             }
             locateTimerRef.current = null;
           }, 1800);

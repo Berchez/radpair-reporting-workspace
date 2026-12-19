@@ -8,8 +8,10 @@ import {
   useState,
   type DragEvent,
 } from 'react';
+import { Extension } from '@tiptap/core';
 import Placeholder from '@tiptap/extension-placeholder';
-import { NodeSelection, TextSelection } from '@tiptap/pm/state';
+import { NodeSelection, Plugin, PluginKey, TextSelection } from '@tiptap/pm/state';
+import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import StarterKit from '@tiptap/starter-kit';
 import { useEditor, useEditorState } from '@tiptap/react';
 import type { ReportDocument, StudyImage } from '@/lib/types';
@@ -22,6 +24,54 @@ import {
   findInitialCursorPos,
   normalizeTipTapDocument,
 } from './reportEditor.utils';
+
+export const LOCATE_HIGHLIGHT_KEY = new PluginKey<number | null>(
+  'locateHighlight',
+);
+
+const LocateHighlightExtension = Extension.create({
+  name: 'locateHighlight',
+  addProseMirrorPlugins() {
+    return [
+      new Plugin<number | null>({
+        key: LOCATE_HIGHLIGHT_KEY,
+        state: {
+          init: () => null,
+          apply(tr, prev) {
+            const meta = tr.getMeta(LOCATE_HIGHLIGHT_KEY);
+            if (meta !== undefined) {
+              return meta as number | null;
+            }
+            return prev;
+          },
+        },
+        props: {
+          decorations(state) {
+            const blockIndex = LOCATE_HIGHLIGHT_KEY.getState(state);
+            if (
+              typeof blockIndex !== 'number' ||
+              blockIndex < 0 ||
+              blockIndex >= state.doc.childCount
+            ) {
+              return DecorationSet.empty;
+            }
+            let pos = 0;
+            for (let i = 0; i < blockIndex; i += 1) {
+              pos += state.doc.child(i).nodeSize;
+            }
+            const node = state.doc.child(blockIndex);
+            return DecorationSet.create(state.doc, [
+              Decoration.node(pos, pos + node.nodeSize, {
+                class: 'clinical-locate-highlight',
+                'data-locate-highlighted': 'true',
+              }),
+            ]);
+          },
+        },
+      }),
+    ];
+  },
+});
 
 export interface UseReportEditorOptions {
   initialContent: ReportDocument;
@@ -99,6 +149,7 @@ export function useReportEditor({
         placeholder: 'Dictate or write clinical findings and impression...',
       }),
       KeyImageExtension,
+      LocateHighlightExtension,
     ],
     [],
   );
