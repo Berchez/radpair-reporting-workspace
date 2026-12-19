@@ -1,18 +1,30 @@
 import { NextResponse } from 'next/server';
+import {
+  createRequestContext,
+  finishApiException,
+  finishApiRequest,
+} from '@/lib/logger';
 import { getStudyDetail } from '@/lib/report-service';
 import { formatZodIssues, studyIdSchema } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
+  const ctx = createRequestContext('GET', 'studies.detail', request);
+  let validatedId: string | undefined;
+
   try {
     const { id } = await context.params;
     const parsedId = studyIdSchema.safeParse(id);
 
     if (!parsedId.success) {
+      const headers = finishApiRequest(ctx, {
+        status: 400,
+        errorCode: 'INVALID_ID',
+      });
       return NextResponse.json(
         {
           error: {
@@ -21,29 +33,40 @@ export async function GET(
             details: formatZodIssues(parsedId.error),
           },
         },
-        { status: 400, headers: { 'Cache-Control': 'no-store' } },
+        { status: 400, headers },
       );
     }
 
-    const detail = await getStudyDetail(parsedId.data);
+    validatedId = parsedId.data;
+    const detail = await getStudyDetail(validatedId);
     if (!detail) {
+      const headers = finishApiRequest(ctx, {
+        status: 404,
+        studyId: validatedId,
+        errorCode: 'STUDY_NOT_FOUND',
+      });
       return NextResponse.json(
         {
           error: {
             code: 'STUDY_NOT_FOUND',
-            message: `Study "${parsedId.data}" was not found.`,
+            message: `Study "${validatedId}" was not found.`,
           },
         },
-        { status: 404, headers: { 'Cache-Control': 'no-store' } },
+        { status: 404, headers },
       );
     }
 
-    return NextResponse.json(detail, {
+    const headers = finishApiRequest(ctx, {
       status: 200,
-      headers: { 'Cache-Control': 'no-store' },
+      studyId: validatedId,
     });
+    return NextResponse.json(detail, { status: 200, headers });
   } catch (error) {
-    console.error('[GET /api/studies/[id]] unexpected error:', error);
+    const headers = finishApiException(ctx, error, {
+      status: 503,
+      studyId: validatedId,
+      errorCode: 'DATABASE_UNAVAILABLE',
+    });
     return NextResponse.json(
       {
         error: {
@@ -51,7 +74,7 @@ export async function GET(
           message: 'Unable to load study right now. Please try again.',
         },
       },
-      { status: 503, headers: { 'Cache-Control': 'no-store' } },
+      { status: 503, headers },
     );
   }
 }

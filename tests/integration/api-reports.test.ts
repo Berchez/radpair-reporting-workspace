@@ -97,15 +97,21 @@ describe('Radiology Reporting API (PostgreSQL integration)', () => {
   it('GET /api/health confirms PostgreSQL connectivity', async () => {
     const res = await getHealth();
     expect(res.status).toBe(200);
+    expect(res.headers.get('x-request-id')).toBeTruthy();
+    expect(res.headers.get('server-timing')).toMatch(/^app;dur=\d+\.\d$/);
     const body = await res.json();
     expect(body).toMatchObject({ status: 'ok', database: 'connected' });
   });
 
   it('GET /api/studies lists seeded studies, filters cleanly, and rejects bad query params', async () => {
     const allRes = await listStudies(
-      new Request('http://localhost:3000/api/studies'),
+      new Request('http://localhost:3000/api/studies', {
+        headers: { 'x-request-id': 'integration-list-check' },
+      }),
     );
     expect(allRes.status).toBe(200);
+    expect(allRes.headers.get('x-request-id')).toBe('integration-list-check');
+    expect(allRes.headers.get('server-timing')).toMatch(/^app;dur=\d+\.\d$/);
     const allBody = await allRes.json();
     expect(allBody.studies.length).toBeGreaterThanOrEqual(10);
 

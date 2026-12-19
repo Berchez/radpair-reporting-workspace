@@ -1,4 +1,9 @@
 import { NextResponse } from 'next/server';
+import {
+  createRequestContext,
+  finishApiException,
+  finishApiRequest,
+} from '@/lib/logger';
 import { signReport } from '@/lib/report-service';
 import {
   formatZodIssues,
@@ -13,10 +18,18 @@ export async function POST(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
+  const ctx = createRequestContext('POST', 'reports.sign', request);
+  let validatedId: string | undefined;
+
   try {
     const { id } = await context.params;
     const parsedId = studyIdSchema.safeParse(id);
     if (!parsedId.success) {
+      const headers = finishApiRequest(ctx, {
+        status: 400,
+        errorCode: 'INVALID_ID',
+        businessMetric: 'reports.signed',
+      });
       return NextResponse.json(
         {
           error: {
@@ -25,12 +38,19 @@ export async function POST(
             details: formatZodIssues(parsedId.error),
           },
         },
-        { status: 400, headers: { 'Cache-Control': 'no-store' } },
+        { status: 400, headers },
       );
     }
 
+    validatedId = parsedId.data;
     const safeBody = await parseSafeJsonRequest(request);
     if (!safeBody.ok) {
+      const headers = finishApiRequest(ctx, {
+        status: safeBody.status,
+        studyId: validatedId,
+        errorCode: safeBody.code,
+        businessMetric: 'reports.signed',
+      });
       return NextResponse.json(
         {
           error: {
@@ -38,12 +58,18 @@ export async function POST(
             message: safeBody.message,
           },
         },
-        { status: safeBody.status, headers: { 'Cache-Control': 'no-store' } },
+        { status: safeBody.status, headers },
       );
     }
 
     const parsedBody = signReportBodySchema.safeParse(safeBody.data);
     if (!parsedBody.success) {
+      const headers = finishApiRequest(ctx, {
+        status: 422,
+        studyId: validatedId,
+        errorCode: 'VALIDATION_ERROR',
+        businessMetric: 'reports.signed',
+      });
       return NextResponse.json(
         {
           error: {
@@ -52,17 +78,23 @@ export async function POST(
             details: formatZodIssues(parsedBody.error),
           },
         },
-        { status: 422, headers: { 'Cache-Control': 'no-store' } },
+        { status: 422, headers },
       );
     }
 
     const result = await signReport(
-      parsedId.data,
+      validatedId,
       parsedBody.data.expectedVersion,
       parsedBody.data.content,
     );
 
     if (!result.ok) {
+      const headers = finishApiRequest(ctx, {
+        status: result.status,
+        studyId: validatedId,
+        errorCode: result.code,
+        businessMetric: 'reports.signed',
+      });
       return NextResponse.json(
         {
           error: {
@@ -72,16 +104,23 @@ export async function POST(
           },
           ...(result.latestReport ? { latestReport: result.latestReport } : {}),
         },
-        { status: result.status, headers: { 'Cache-Control': 'no-store' } },
+        { status: result.status, headers },
       );
     }
 
-    return NextResponse.json(
-      { report: result.report },
-      { status: 200, headers: { 'Cache-Control': 'no-store' } },
-    );
+    const headers = finishApiRequest(ctx, {
+      status: 200,
+      studyId: validatedId,
+      businessMetric: 'reports.signed',
+    });
+    return NextResponse.json({ report: result.report }, { status: 200, headers });
   } catch (error) {
-    console.error('[POST /api/studies/[id]/report/sign] unexpected error:', error);
+    const headers = finishApiException(ctx, error, {
+      status: 503,
+      studyId: validatedId,
+      errorCode: 'SIGN_FAILED',
+      businessMetric: 'reports.signed',
+    });
     return NextResponse.json(
       {
         error: {
@@ -89,7 +128,7 @@ export async function POST(
           message: 'Unable to sign report right now. Please try again.',
         },
       },
-      { status: 503, headers: { 'Cache-Control': 'no-store' } },
+      { status: 503, headers },
     );
   }
 }

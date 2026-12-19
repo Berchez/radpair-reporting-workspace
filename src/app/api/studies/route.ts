@@ -1,10 +1,16 @@
 import { NextResponse } from 'next/server';
+import {
+  createRequestContext,
+  finishApiException,
+  finishApiRequest,
+} from '@/lib/logger';
 import { listStudies } from '@/lib/report-service';
 import { formatZodIssues, listStudiesQuerySchema } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
+  const ctx = createRequestContext('GET', 'studies.list', request);
   try {
     const url = new URL(request.url);
     const parsed = listStudiesQuerySchema.safeParse({
@@ -13,6 +19,10 @@ export async function GET(request: Request) {
     });
 
     if (!parsed.success) {
+      const headers = finishApiRequest(ctx, {
+        status: 400,
+        errorCode: 'INVALID_QUERY',
+      });
       return NextResponse.json(
         {
           error: {
@@ -21,17 +31,18 @@ export async function GET(request: Request) {
             details: formatZodIssues(parsed.error),
           },
         },
-        { status: 400, headers: { 'Cache-Control': 'no-store' } },
+        { status: 400, headers },
       );
     }
 
     const studies = await listStudies(parsed.data);
-    return NextResponse.json(
-      { studies },
-      { status: 200, headers: { 'Cache-Control': 'no-store' } },
-    );
+    const headers = finishApiRequest(ctx, { status: 200 });
+    return NextResponse.json({ studies }, { status: 200, headers });
   } catch (error) {
-    console.error('[GET /api/studies] unexpected error:', error);
+    const headers = finishApiException(ctx, error, {
+      status: 503,
+      errorCode: 'DATABASE_UNAVAILABLE',
+    });
     return NextResponse.json(
       {
         error: {
@@ -39,7 +50,7 @@ export async function GET(request: Request) {
           message: 'Unable to load studies right now. Please try again.',
         },
       },
-      { status: 503, headers: { 'Cache-Control': 'no-store' } },
+      { status: 503, headers },
     );
   }
 }

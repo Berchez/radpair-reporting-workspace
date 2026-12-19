@@ -1,4 +1,9 @@
 import { NextResponse } from 'next/server';
+import {
+  createRequestContext,
+  finishApiException,
+  finishApiRequest,
+} from '@/lib/logger';
 import { saveReportDraft } from '@/lib/report-service';
 import {
   formatZodIssues,
@@ -13,10 +18,18 @@ export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
+  const ctx = createRequestContext('PATCH', 'reports.patch', request);
+  let validatedId: string | undefined;
+
   try {
     const { id } = await context.params;
     const parsedId = studyIdSchema.safeParse(id);
     if (!parsedId.success) {
+      const headers = finishApiRequest(ctx, {
+        status: 400,
+        errorCode: 'INVALID_ID',
+        businessMetric: 'reports.saved',
+      });
       return NextResponse.json(
         {
           error: {
@@ -25,12 +38,19 @@ export async function PATCH(
             details: formatZodIssues(parsedId.error),
           },
         },
-        { status: 400, headers: { 'Cache-Control': 'no-store' } },
+        { status: 400, headers },
       );
     }
 
+    validatedId = parsedId.data;
     const safeBody = await parseSafeJsonRequest(request);
     if (!safeBody.ok) {
+      const headers = finishApiRequest(ctx, {
+        status: safeBody.status,
+        studyId: validatedId,
+        errorCode: safeBody.code,
+        businessMetric: 'reports.saved',
+      });
       return NextResponse.json(
         {
           error: {
@@ -38,12 +58,18 @@ export async function PATCH(
             message: safeBody.message,
           },
         },
-        { status: safeBody.status, headers: { 'Cache-Control': 'no-store' } },
+        { status: safeBody.status, headers },
       );
     }
 
     const parsedBody = patchReportBodySchema.safeParse(safeBody.data);
     if (!parsedBody.success) {
+      const headers = finishApiRequest(ctx, {
+        status: 422,
+        studyId: validatedId,
+        errorCode: 'VALIDATION_ERROR',
+        businessMetric: 'reports.saved',
+      });
       return NextResponse.json(
         {
           error: {
@@ -52,17 +78,23 @@ export async function PATCH(
             details: formatZodIssues(parsedBody.error),
           },
         },
-        { status: 422, headers: { 'Cache-Control': 'no-store' } },
+        { status: 422, headers },
       );
     }
 
     const result = await saveReportDraft(
-      parsedId.data,
+      validatedId,
       parsedBody.data.expectedVersion,
       parsedBody.data.content,
     );
 
     if (!result.ok) {
+      const headers = finishApiRequest(ctx, {
+        status: result.status,
+        studyId: validatedId,
+        errorCode: result.code,
+        businessMetric: 'reports.saved',
+      });
       return NextResponse.json(
         {
           error: {
@@ -72,16 +104,23 @@ export async function PATCH(
           },
           ...(result.latestReport ? { latestReport: result.latestReport } : {}),
         },
-        { status: result.status, headers: { 'Cache-Control': 'no-store' } },
+        { status: result.status, headers },
       );
     }
 
-    return NextResponse.json(
-      { report: result.report },
-      { status: 200, headers: { 'Cache-Control': 'no-store' } },
-    );
+    const headers = finishApiRequest(ctx, {
+      status: 200,
+      studyId: validatedId,
+      businessMetric: 'reports.saved',
+    });
+    return NextResponse.json({ report: result.report }, { status: 200, headers });
   } catch (error) {
-    console.error('[PATCH /api/studies/[id]/report] unexpected error:', error);
+    const headers = finishApiException(ctx, error, {
+      status: 503,
+      studyId: validatedId,
+      errorCode: 'SAVE_FAILED',
+      businessMetric: 'reports.saved',
+    });
     return NextResponse.json(
       {
         error: {
@@ -89,7 +128,7 @@ export async function PATCH(
           message: 'Unable to save report right now. Your draft is preserved.',
         },
       },
-      { status: 503, headers: { 'Cache-Control': 'no-store' } },
+      { status: 503, headers },
     );
   }
 }
